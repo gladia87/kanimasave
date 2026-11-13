@@ -12,6 +12,7 @@ import { provideIonicAngular } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
+  arrowBackOutline,
   checkmarkCircleOutline,
   cloudDoneOutline,
   cloudDownloadOutline,
@@ -51,6 +52,7 @@ addIcons({
   'lock-closed-outline': lockClosedOutline,
   'information-circle-outline': informationCircleOutline,
   'checkmark-circle-outline': checkmarkCircleOutline,
+  'arrow-back-outline': arrowBackOutline,
 });
 
 export const appConfig: ApplicationConfig = {

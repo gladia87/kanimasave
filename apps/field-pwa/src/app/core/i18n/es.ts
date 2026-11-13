@@ -30,9 +30,10 @@ export const es = {
     'Esta tablet no está registrada. Pida a coordinación que la registre antes de registrar paseos.',
   'login.back': 'Volver',
   'login.pickUser': '¿Quién eres?',
+  'login.deviceUnknown':
+    'El servidor ya no reconoce esta tablet (registro antiguo o revocado). Coordinación debe iniciar sesión para volver a registrarla.',
   'login.pickUserAs': 'Entrar como {name}',
   'login.otherUser': 'Otro usuario',
-  'login.changeUser': 'Cambiar de usuario',
   'login.showUsers': 'Elegir de la lista',
 
   // Cabecera y pestañas

@@ -28,9 +28,10 @@ export const ca: Record<AppKey, string> = {
     'Aquesta tauleta no està registrada. Demaneu a coordinació que la registri abans de registrar passejos.',
   'login.back': 'Torna',
   'login.pickUser': 'Qui ets?',
+  'login.deviceUnknown':
+    'El servidor ja no reconeix aquesta tauleta (registre antic o revocat). Coordinació ha d’iniciar sessió per tornar-la a registrar.',
   'login.pickUserAs': 'Entra com a {name}',
   'login.otherUser': 'Un altre usuari',
-  'login.changeUser': 'Canvia d’usuari',
   'login.showUsers': 'Tria de la llista',
 
   // Capçalera i pestanyes

@@ -23,7 +23,7 @@ import {
   IonSpinner,
   IonText,
 } from '@ionic/angular';
-import { api } from '../core/api';
+import { ApiError, api } from '../core/api';
 import { FieldStore } from '../core/field-store.service';
 import { Network } from '../core/network.service';
 import { I18n, TPipe } from '../core/i18n/i18n.service';
@@ -56,20 +56,26 @@ import { Session } from '../core/session.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="ion-padding login">
-      <div class="box">
-        <div class="brand">
-          <img src="brand/kanimasave-logo-light.png" alt="KanimaSave" class="logo" />
+      <div class="box" [class.wide]="wide()">
+        <div class="top">
+          <div class="brand">
+            <img src="brand/kanimasave-logo-light.png" alt="KanimaSave" class="logo" />
+          </div>
+          <div class="status">
+            <cnp-locale-switch />
+            <p class="net" [class.off]="!network.online()">
+              <ion-icon [name]="network.online() ? 'wifi-outline' : 'cloud-offline-outline'" />
+              {{ (network.online() ? 'login.online' : 'login.offline') | t }}
+            </p>
+            @if (deviceUnknown()) {
+              <ion-note color="warning">{{ 'login.deviceUnknown' | t }}</ion-note>
+            } @else if (session.device(); as d) {
+              <ion-note>{{ 'login.deviceRegistered' | t: { label: d.label } }}</ion-note>
+            } @else {
+              <ion-note color="warning">{{ 'login.deviceNotRegistered' | t }}</ion-note>
+            }
+          </div>
         </div>
-        <cnp-locale-switch />
-        <p class="net" [class.off]="!network.online()">
-          <ion-icon [name]="network.online() ? 'wifi-outline' : 'cloud-offline-outline'" />
-          {{ (network.online() ? 'login.online' : 'login.offline') | t }}
-        </p>
-        @if (session.device(); as d) {
-          <ion-note>{{ 'login.deviceRegistered' | t: { label: d.label } }}</ion-note>
-        } @else {
-          <ion-note color="warning">{{ 'login.deviceNotRegistered' | t }}</ion-note>
-        }
 
         @if (step() === 'credentials' && usePicker() && !picked()) {
           <h2 class="who">{{ 'login.pickUser' | t }}</h2>
@@ -100,6 +106,9 @@ import { Session } from '../core/session.service';
         } @else if (step() === 'credentials') {
           @if (picked(); as p) {
             <div class="picked">
+              <ion-button class="back" fill="outline" (click)="unpick()">
+                <ion-icon slot="start" name="arrow-back-outline" />{{ 'login.back' | t }}
+              </ion-button>
               <span class="avatar big">
                 @if (p.photoUrl) {
                   <img [src]="p.photoUrl" alt="" (error)="p.photoUrl = null" />
@@ -108,9 +117,6 @@ import { Session } from '../core/session.service';
                 }
               </span>
               <span class="name">{{ p.displayName }}</span>
-              <ion-button fill="clear" size="small" (click)="unpick()">{{
-                'login.changeUser' | t
-              }}</ion-button>
             </div>
           }
           <form (ngSubmit)="login()" autocomplete="off">
@@ -235,6 +241,30 @@ import { Session } from '../core/session.service';
       flex-direction: column;
       gap: 14px;
     }
+    .top,
+    .status {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    /* Modo tablet con selector de avatares: la rejilla ocupa todo el ancho de la pantalla. */
+    .box.wide {
+      max-width: none;
+      margin: 4vh 0 0;
+    }
+    /* Cabecera, paso de contraseña y textos sueltos siguen centrados con un ancho cómodo. */
+    .box.wide > .top,
+    .box.wide > form,
+    .box.wide > .picked,
+    .box.wide > ion-button,
+    .box.wide > .hint {
+      width: 100%;
+      max-width: 440px;
+      align-self: center;
+    }
+    .box.wide > .hint {
+      text-align: center;
+    }
     .brand {
       display: flex;
       justify-content: center;
@@ -266,24 +296,26 @@ import { Session } from '../core/session.service';
     }
     .who {
       color: #fff;
-      margin: 4px 0 0;
-      font-size: 20px;
+      margin: 8px 0 0;
+      font-size: 26px;
       text-align: center;
     }
+    /* Fichas de ancho fijo centradas: con pocas personas no quedan pegadas a la izquierda. */
     .roster {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      gap: 10px;
-      max-height: 52vh;
-      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
       padding: 2px;
     }
     .person {
+      width: min(170px, calc(50% - 7px));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      padding: 12px 6px;
+      gap: 10px;
+      padding: 18px 8px;
+      min-height: 160px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.06);
@@ -300,20 +332,20 @@ import { Session } from '../core/session.service';
     .avatar {
       display: grid;
       place-items: center;
-      width: 64px;
-      height: 64px;
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
       overflow: hidden;
       flex: none;
       background: #2b2a7a;
       color: #fff;
       font-weight: 700;
-      font-size: 22px;
+      font-size: 32px;
     }
     .avatar.big {
-      width: 88px;
-      height: 88px;
-      font-size: 30px;
+      width: 120px;
+      height: 120px;
+      font-size: 40px;
     }
     .avatar img {
       width: 100%;
@@ -321,7 +353,8 @@ import { Session } from '../core/session.service';
       object-fit: cover;
     }
     .name {
-      font-size: 14px;
+      font-size: 16px;
+      font-weight: 500;
       line-height: 1.2;
       text-align: center;
       overflow-wrap: anywhere;
@@ -332,6 +365,11 @@ import { Session } from '../core/session.service';
       align-items: center;
       gap: 6px;
       color: #fff;
+    }
+    .picked .back {
+      align-self: flex-start;
+      --color: #fff;
+      --border-color: rgba(255, 255, 255, 0.4);
     }
     .picked .name {
       font-size: 18px;
@@ -355,6 +393,10 @@ export class LoginPage {
   readonly manual = signal(false);
   readonly picked = signal<LoginRosterUserDto | null>(null);
   readonly usePicker = computed(() => this.roster().length > 0 && !this.manual());
+  /** Con el selector activo, la pantalla ocupa todo el ancho de la tablet. */
+  readonly wide = computed(() => this.usePicker() && this.step() === 'credentials');
+  /** El registro local de la tablet ya no existe en el servidor: hay que volver a registrarla. */
+  readonly deviceUnknown = signal(false);
   private readonly pwInput = viewChild<IonInput>('pw');
   username = '';
   password = '';
@@ -381,8 +423,11 @@ export class LoginPage {
     try {
       const r = await api<LoginRosterDto>(`/public/devices/${device.deviceId}/login-roster`);
       this.roster.set(r.enabled ? r.users : []);
-    } catch {
+      this.deviceUnknown.set(false);
+    } catch (e) {
       this.roster.set([]); // sin lista: se escribe el usuario como siempre
+      // 404: el servidor no conoce (o ha revocado) esta tablet, p. ej. tras reiniciar los datos.
+      if (e instanceof ApiError && e.status === 404) this.deviceUnknown.set(true);
     }
     const p = this.picked();
     if (p && !this.roster().some((u) => u.username === p.username)) this.unpick();
@@ -442,7 +487,7 @@ export class LoginPage {
     if (!me) return;
     const device = this.session.device();
     const membership = me.memberships.find((m) => m.centerId === this.centerId)!;
-    if (!device || device.centerId !== this.centerId) {
+    if (!device || device.centerId !== this.centerId || this.deviceUnknown()) {
       if (membership.permissions.includes('center.settings')) {
         await this.session.selectCenter(me, this.centerId, new Date().toISOString());
         this.step.set('enroll');
