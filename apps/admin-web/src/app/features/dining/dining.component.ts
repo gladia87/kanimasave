@@ -1,10 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -75,6 +78,18 @@ function stateOf(d: FeedingDogDto): RowState {
   if (r.intake === 'PARTIAL') return 'partial';
   if (r.intake === 'NONE') return 'none';
   return 'served';
+}
+
+/** Orden operativo de un tablero: primero lo que requiere atención. */
+function ranked(dogs: FeedingDogDto[]): Row[] {
+  return dogs
+    .map((dog) => ({ dog, state: stateOf(dog) }))
+    .sort(
+      (a, b) =>
+        RANK[a.state] - RANK[b.state] ||
+        (b.dog.record?.servedAt ?? '').localeCompare(a.dog.record?.servedAt ?? '') ||
+        a.dog.name.localeCompare(b.dog.name, 'es'),
+    );
 }
 
 /**
@@ -653,10 +668,20 @@ function stateOf(d: FeedingDogDto): RowState {
             >
               <i class="ki-filled ki-coffee"></i>{{ 'dining.register' | t }}
             </button>
+          } @else if (r.dog.record.intake && editingId() !== r.dog.dogId) {
+            <button
+              type="button"
+              class="kt-btn kt-btn-outline kt-btn-xs"
+              [attr.data-edit-intake-for]="r.dog.dogId"
+              (click)="$event.stopPropagation(); editIntake(r.dog.dogId)"
+            >
+              <i class="ki-filled ki-notepad-edit"></i>{{ 'common.edit' | t }}
+            </button>
           } @else {
             <div
               class="flex items-center gap-1"
               role="group"
+              [attr.data-intake-for]="r.dog.dogId"
               [attr.aria-label]="'dining.intakeQ' | t"
             >
               @for (i of intakes; track i) {
@@ -664,6 +689,7 @@ function stateOf(d: FeedingDogDto): RowState {
                   type="button"
                   class="kt-btn kt-btn-xs"
                   [class]="r.dog.record.intake === i ? intakeBtn(i) : 'kt-btn-outline'"
+                  [attr.aria-pressed]="r.dog.record.intake === i"
                   [title]="'intake.' + i | t"
                   (click)="$event.stopPropagation(); setIntake(r.dog, i)"
                 >
@@ -691,6 +717,8 @@ export class DiningComponent {
   readonly session = inject(Session);
   private readonly api = inject(Api);
   private readonly i18n = inject(I18n);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   readonly tabs: { id: DiningTab; label: TKey; icon: string }[] = [
     { id: '3d', label: 'tab.view3d', icon: 'ki-cube-2' },
     { id: 'rations', label: 'dining.rations', icon: 'ki-row-horizontal' },
@@ -716,11 +744,19 @@ export class DiningComponent {
   readonly history = signal<FeedingRecordDto[]>([]);
   readonly selectedDogId = signal<string | null>(null);
   readonly busy = signal<string | null>(null);
+  /** Perro cuya ración ya marcada se está corrigiendo (vuelven a verse «Todo / Parte / Nada»). */
+  readonly editingId = signal<string | null>(null);
   readonly search = signal('');
   readonly filter = signal<'all' | 'todo' | 'served' | 'none'>('all');
   readonly drafts = signal<Record<string, PlanDraft>>({});
   readonly config = signal<MealConfig | null>(null);
   readonly savingConfig = signal(false);
+  /**
+   * Orden de la lista fijado al abrir el turno: registrar una ración o marcar el consumo no
+   * mueve la fila (no se pierde de vista ni el foco). Se recalcula al cambiar de turno/día.
+   */
+  private readonly order = signal<string[]>([]);
+  private orderKey = '';
 
   /** Hora configurada de cada turno (ajustes del centro). */
   readonly mealTimes = computed(() => this.store.center()?.settings.mealShiftTimes ?? null);
@@ -745,16 +781,11 @@ export class DiningComponent {
     () => this.session.can('feeding.plan') || this.session.can('dog.write'),
   );
 
-  readonly rows = computed<Row[]>(() =>
-    (this.board()?.dogs ?? [])
-      .map((dog) => ({ dog, state: stateOf(dog) }))
-      .sort(
-        (a, b) =>
-          RANK[a.state] - RANK[b.state] ||
-          (b.dog.record?.servedAt ?? '').localeCompare(a.dog.record?.servedAt ?? '') ||
-          a.dog.name.localeCompare(b.dog.name, 'es'),
-      ),
-  );
+  readonly rows = computed<Row[]>(() => {
+    const idx = new Map(this.order().map((id, i) => [id, i]));
+    const pos = (r: Row) => idx.get(r.dog.dogId) ?? Number.MAX_SAFE_INTEGER;
+    return ranked(this.board()?.dogs ?? []).sort((a, b) => pos(a) - pos(b));
+  });
   readonly panelRows = computed(() => this.rows().slice(0, PANEL_ROWS));
   readonly served = computed(() => this.rows().filter((r) => r.dog.record).length);
   readonly diets = computed(() => this.rows().filter((r) => r.dog.dietNote));
@@ -917,7 +948,18 @@ export class DiningComponent {
         `/centers/${centerId}/feeding`,
         shift ? { shift } : undefined,
       );
-      if (centerId === this.session.centerId()) this.board.set(b);
+      if (centerId !== this.session.centerId()) return;
+      const ids = ranked(b.dogs).map((r) => r.dog.dogId);
+      const key = `${centerId}|${b.date}|${b.shift}`;
+      if (key !== this.orderKey) {
+        this.orderKey = key;
+        this.order.set(ids);
+      } else {
+        // Mismo turno: se conserva el orden y los perros nuevos van al final.
+        const keep = this.order().filter((id) => ids.includes(id));
+        this.order.set([...keep, ...ids.filter((id) => !keep.includes(id))]);
+      }
+      this.board.set(b);
     } catch (e) {
       toast(this.i18n.error(e), 'error');
     }
@@ -1007,6 +1049,14 @@ export class DiningComponent {
       toast(this.i18n.t('dining.registered', { name: d.name }), 'success');
       this.selectedDogId.set(d.dogId);
       await this.reload();
+      // El botón «Registrar» desaparece: el foco pasa a «Todo» de la misma fila.
+      afterNextRender(
+        () =>
+          this.host.nativeElement
+            .querySelector<HTMLButtonElement>(`[data-intake-for="${d.dogId}"] button`)
+            ?.focus(),
+        { injector: this.injector },
+      );
     } catch (e) {
       toast(this.i18n.error(e), 'error');
     } finally {
@@ -1014,22 +1064,50 @@ export class DiningComponent {
     }
   }
 
+  /** Abre de nuevo «Todo / Parte / Nada» de una ración ya marcada, con el foco en la opción actual. */
+  editIntake(dogId: string): void {
+    this.editingId.set(dogId);
+    afterNextRender(
+      () => {
+        const group = this.host.nativeElement.querySelector(`[data-intake-for="${dogId}"]`);
+        (
+          group?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+          group?.querySelector<HTMLButtonElement>('button')
+        )?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Marcar cuánto ha comido cierra el registro; para cambiarlo se usa «Editar». */
   async setIntake(d: FeedingDogDto, intake: FeedingIntake): Promise<void> {
     if (!d.record) return;
     try {
-      await this.api.patch(`/feeding/${d.record.id}/intake`, {
-        intake: d.record.intake === intake ? null : intake,
-      });
+      if (d.record.intake !== intake)
+        await this.api.patch(`/feeding/${d.record.id}/intake`, { intake });
+      this.editingId.set(null);
       await this.reload();
+      this.focusEdit(d.dogId);
     } catch (e) {
       toast(this.i18n.error(e), 'error');
     }
+  }
+
+  private focusEdit(dogId: string): void {
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLButtonElement>(`[data-edit-intake-for="${dogId}"]`)
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   async undo(d: FeedingDogDto): Promise<void> {
     if (!d.record) return;
     try {
       await this.api.delete(`/feeding/${d.record.id}`);
+      this.editingId.set(null);
       toast(this.i18n.t('dining.undone'), 'success');
       await this.reload();
     } catch (e) {

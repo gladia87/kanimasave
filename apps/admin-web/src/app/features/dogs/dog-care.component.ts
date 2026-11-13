@@ -1,11 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
@@ -73,9 +76,52 @@ const SHIFTS: MealShift[] = ['MORNING', 'MIDDAY', 'EVENING'];
                 <i class="ki-filled ki-coffee text-primary"></i>
                 <span class="grow">{{ 'mealShift.' + sh.shift | t }}</span>
                 @if (sh.record; as r) {
-                  <span class="kt-badge kt-badge-sm" [class]="intakeBadge(r.intake)">{{
-                    (r.intake ? 'intake.' + r.intake : 'dining.servedNoCheck') | t
-                  }}</span>
+                  @if (!session.can('feeding.write') || (r.intake && editingShift() !== sh.shift)) {
+                    <span class="kt-badge kt-badge-sm" [class]="intakeBadge(r.intake)">{{
+                      (r.intake ? 'intake.' + r.intake : 'dining.servedNoCheck') | t
+                    }}</span>
+                    @if (session.can('feeding.write')) {
+                      <button
+                        type="button"
+                        class="kt-btn kt-btn-outline kt-btn-xs"
+                        [attr.data-edit-intake-for]="sh.shift"
+                        (click)="editIntake(sh.shift)"
+                      >
+                        <i class="ki-filled ki-notepad-edit"></i>{{ 'common.edit' | t }}
+                      </button>
+                    }
+                  } @else {
+                    <div
+                      class="flex items-center gap-1"
+                      role="group"
+                      [attr.data-intake-for]="sh.shift"
+                      [attr.aria-label]="'dining.intakeQ' | t"
+                    >
+                      @for (i of intakes; track i) {
+                        <button
+                          type="button"
+                          class="kt-btn kt-btn-xs"
+                          [class]="r.intake === i ? intakeBtn(i) : 'kt-btn-outline'"
+                          [attr.aria-pressed]="r.intake === i"
+                          [title]="'intake.' + i | t"
+                          [disabled]="busyShift() === sh.shift"
+                          (click)="setIntake(r, i, sh.shift)"
+                        >
+                          {{ 'intakeShort.' + i | t }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="kt-btn kt-btn-ghost kt-btn-xs"
+                        [title]="'dining.undo' | t"
+                        [attr.aria-label]="'dining.undo' | t"
+                        [disabled]="busyShift() === sh.shift"
+                        (click)="undoMeal(r, sh.shift)"
+                      >
+                        <i class="ki-filled ki-arrow-circle-left"></i>
+                      </button>
+                    </div>
+                  }
                 } @else {
                   <span
                     class="kt-badge kt-badge-sm"
@@ -446,7 +492,10 @@ export class DogCareComponent {
   private readonly store = inject(CenterStore);
   private readonly i18n = inject(I18n);
   readonly session = inject(Session);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   readonly shifts = SHIFTS;
+  readonly intakes: FeedingIntake[] = ['ALL', 'PARTIAL', 'NONE'];
   readonly care = signal<DogCareDto | null>(null);
   readonly foods = signal<InventoryItemDto[]>([]);
   plan = {
@@ -466,6 +515,8 @@ export class DogCareComponent {
     (this.care()?.followUps ?? []).filter((f) => f.status === 'OPEN'),
   );
   readonly busyShift = signal<MealShift | null>(null);
+  /** Turno de hoy ya marcado que se está corrigiendo (vuelven a verse «Todo / Parte / Nada»). */
+  readonly editingShift = signal<MealShift | null>(null);
   /** Reloj de minuto para marcar las comidas pendientes cuya hora ya ha pasado. */
   private readonly now = signal(new Date());
   /**
@@ -575,12 +626,87 @@ export class DogCareComponent {
         date: c.date,
       });
       toast(this.i18n.t('dining.registered', { name: this.dog()?.name ?? '' }), 'success');
-      await this.store.refresh();
+      await this.loadCare();
+      void this.store.refresh();
+      // El botón «Registrar» desaparece: el foco pasa a «Todo» del mismo turno.
+      afterNextRender(
+        () =>
+          this.host.nativeElement
+            .querySelector<HTMLButtonElement>(`[data-intake-for="${shift}"] button`)
+            ?.focus(),
+        { injector: this.injector },
+      );
     } catch (e) {
       toast(this.i18n.error(e), 'error');
     } finally {
       this.busyShift.set(null);
     }
+  }
+
+  /** Abre de nuevo «Todo / Parte / Nada» de un turno ya marcado, con el foco en la opción actual. */
+  editIntake(shift: MealShift): void {
+    this.editingShift.set(shift);
+    afterNextRender(
+      () => {
+        const group = this.host.nativeElement.querySelector(`[data-intake-for="${shift}"]`);
+        (
+          group?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+          group?.querySelector<HTMLButtonElement>('button')
+        )?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Marcar cuánto ha comido cierra el registro (como en el comedor); para cambiarlo, «Editar». */
+  async setIntake(r: FeedingRecordDto, intake: FeedingIntake, shift: MealShift): Promise<void> {
+    if (this.busyShift()) return;
+    this.busyShift.set(shift);
+    try {
+      if (r.intake !== intake) await this.api.patch(`/feeding/${r.id}/intake`, { intake });
+      this.editingShift.set(null);
+      await this.loadCare();
+      void this.store.refresh();
+      afterNextRender(
+        () =>
+          this.host.nativeElement
+            .querySelector<HTMLButtonElement>(`[data-edit-intake-for="${shift}"]`)
+            ?.focus(),
+        { injector: this.injector },
+      );
+    } catch (e) {
+      toast(this.i18n.error(e), 'error');
+    } finally {
+      this.busyShift.set(null);
+    }
+  }
+
+  async undoMeal(r: FeedingRecordDto, shift: MealShift): Promise<void> {
+    if (this.busyShift()) return;
+    this.busyShift.set(shift);
+    try {
+      await this.api.delete(`/feeding/${r.id}`);
+      this.editingShift.set(null);
+      toast(this.i18n.t('dining.undone'), 'success');
+      await this.loadCare();
+      void this.store.refresh();
+    } catch (e) {
+      toast(this.i18n.error(e), 'error');
+    } finally {
+      this.busyShift.set(null);
+    }
+  }
+
+  private async loadCare(): Promise<void> {
+    this.care.set(await this.api.get<DogCareDto>(`/dogs/${this.dogId()}/care`));
+  }
+
+  intakeBtn(i: FeedingIntake): string {
+    return i === 'ALL'
+      ? 'kt-btn-success'
+      : i === 'PARTIAL'
+        ? 'kt-btn-warning'
+        : 'kt-btn-destructive';
   }
 
   async dose(s: DoseSlotDto, status: 'GIVEN' | 'SKIPPED'): Promise<void> {
