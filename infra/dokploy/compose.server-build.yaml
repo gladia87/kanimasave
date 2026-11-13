@@ -2,7 +2,8 @@
 # Dokploy clona el repo (rama main) y construye las imágenes con los Dockerfiles de infra/docker.
 # Cada push a main dispara el webhook de Dokploy y redespliega (auto-deploy).
 # Producción debe usar compose.yaml con imágenes versionadas por CI.
-# Mismo esquema de red, volúmenes, variables y dominios que compose.yaml (ver README.md).
+# Puertos publicados en el host (8110-8113) para el nginx frontal (192.168.10.231), que termina TLS
+# y enruta / al frontend y /api + /socket.io a la API. PostgreSQL no se publica.
 x-api-build: &api-build
   context: ../..
   dockerfile: infra/docker/api.Dockerfile
@@ -34,7 +35,8 @@ services:
       MINIO_API_CORS_ALLOW_ORIGIN: ${WEB_ORIGIN},${PWA_ORIGIN}
     volumes:
       - kanimasave_minio:/data
-    networks: [internal, dokploy-network] # la consola (9001) NO se publica; solo la API S3 por dominio dedicado
+    ports: ['${S3_HOST_PORT:-8113}:9000'] # solo API S3; la consola (9001) no se publica
+    networks: [internal, dokploy-network]
 
   # Paso de release: aplica migraciones pendientes antes de arrancar la API (nunca `migrate dev` ni seeds).
   migrate:
@@ -72,6 +74,7 @@ services:
       S3_BUCKET: ${S3_BUCKET:-kanimasave-private}
       S3_REGION: us-east-1
       S3_PUBLIC_URL: ${S3_PUBLIC_URL:?https://files.dominio}
+    ports: ['${API_HOST_PORT:-8112}:3100']
     networks: [internal, dokploy-network]
 
   admin-web:
@@ -81,6 +84,7 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       args: { APP: admin-web }
     restart: unless-stopped
+    ports: ['${WEB_HOST_PORT:-8110}:8080']
     networks: [dokploy-network]
 
   field-pwa:
@@ -90,6 +94,7 @@ services:
       dockerfile: infra/docker/web.Dockerfile
       args: { APP: field-pwa }
     restart: unless-stopped
+    ports: ['${PWA_HOST_PORT:-8111}:8080']
     networks: [dokploy-network]
 
 volumes:

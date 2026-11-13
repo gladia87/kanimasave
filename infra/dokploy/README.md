@@ -34,6 +34,37 @@ No se duplica el proxy inverso: Traefik de Dokploy enruta por **dominio y prefij
 
 Al servir la API bajo el **mismo dominio** que cada frontend, la cookie de sesión es de primera parte (`HttpOnly; Secure; SameSite=Lax`) y no hace falta CORS para los clientes. La consola de MinIO (9001) **no** se publica.
 
+### Staging actual: nginx frontal (192.168.10.231) en lugar de dominios de Dokploy
+
+`compose.server-build.yaml` publica puertos en el servidor Dokploy (192.168.10.107) y el nginx frontal termina TLS y enruta por prefijo:
+
+| Servicio    | Puerto host | Ruta en nginx                                 |
+| ----------- | ----------- | --------------------------------------------- |
+| `admin-web` | 8110        | `/` del dominio del panel                     |
+| `field-pwa` | 8111        | `/` del dominio de la PWA                     |
+| `api`       | 8112        | `/api` y `/socket.io` de ambos dominios (WS)  |
+| `minio`     | 8113        | `/` del dominio de archivos (`S3_PUBLIC_URL`) |
+
+```nginx
+# Repetir el bloque para el dominio de la PWA cambiando 8110 por 8111.
+server {
+  server_name kanimasave.gladiatech.com;
+  client_max_body_size 12m;
+  location / { proxy_pass http://192.168.10.107:8110; include proxy_params; }
+  location /api/ { proxy_pass http://192.168.10.107:8112; include proxy_params; }
+  location /socket.io/ {
+    proxy_pass http://192.168.10.107:8112; include proxy_params;
+    proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";
+  }
+}
+# Dominio de archivos: conservar Host (las URLs firmadas lo incluyen en la firma).
+server {
+  server_name files.<dominio>;
+  client_max_body_size 12m;
+  location / { proxy_pass http://192.168.10.107:8113; proxy_set_header Host $host; }
+}
+```
+
 ## 3. Release
 
 1. CI construye y publica `kanimasave-api`, `kanimasave-admin-web`, `kanimasave-field-pwa` con etiquetas `sha-<commit>` y `main`.
