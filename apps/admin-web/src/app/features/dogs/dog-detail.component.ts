@@ -535,9 +535,9 @@ const TIMELINE_LOOK: Record<TimelineType, Pick<TimelineEntry, 'icon' | 'node' | 
                       <button
                         type="button"
                         class="kt-btn kt-btn-primary kt-btn-sm"
-                        (click)="grantOpen.set(true)"
+                        (click)="openGrant()"
                       >
-                        <i class="ki-filled ki-plus"></i>{{ 'detail.grant' | t }}
+                        <i class="ki-filled ki-plus"></i>{{ 'detail.addPerson' | t }}
                       </button>
                     }
                   </div>
@@ -798,11 +798,15 @@ const TIMELINE_LOOK: Record<TimelineType, Pick<TimelineEntry, 'icon' | 'node' | 
           <label class="flex flex-col gap-1 text-sm"
             >{{ 'common.person' | t }}
             <select class="kt-select" [(ngModel)]="grant.userId" name="gu">
-              @for (u of people(); track u.id) {
+              <option value="" disabled>{{ 'detail.choosePerson' | t }}</option>
+              @for (u of grantCandidates(); track u.id) {
                 <option [value]="u.id">{{ u.displayName }} ({{ u.username }})</option>
               }
             </select></label
           >
+          @if (!grantCandidates().length) {
+            <p class="text-xs text-muted-foreground">{{ 'detail.noMoreToAuthorize' | t }}</p>
+          }
           <label class="flex flex-col gap-1 text-sm"
             >{{ 'detail.expiryOptional' | t
             }}<input type="date" class="kt-input" [(ngModel)]="grant.expiresAt" name="ge"
@@ -851,6 +855,15 @@ export class DogDetailComponent {
   /** Alerta abierta en el modal «Alerta Resuelta». */
   readonly resolving = signal<AlertDto | null>(null);
   grant = { userId: '', expiresAt: '' };
+  /** Personal activo del centro sin autorización vigente para este perro. */
+  readonly grantCandidates = computed(() => {
+    const authorized = new Set(
+      (this.dog()?.authorizations ?? []).filter((a) => a.active).map((a) => a.user.id),
+    );
+    return this.people()
+      .filter((u) => u.status === 'ACTIVE' && !authorized.has(u.id))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  });
   newRestriction = { kind: 'ROLE_REQUIRED', requiredRole: 'WALKER_CMS', note: '' };
   moveTo = '';
 
@@ -1088,6 +1101,11 @@ export class DogDetailComponent {
     this.dialogs.openStart([
       { id: d.id, name: d.name, boxCode: d.boxCode, photoUrl: d.photoUrl, isGpp: d.isGpp },
     ]);
+  }
+
+  openGrant(): void {
+    this.grant = { userId: '', expiresAt: '' };
+    this.grantOpen.set(true);
   }
 
   async doGrant(): Promise<void> {

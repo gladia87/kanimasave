@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import type { Role, UserDetailDto } from '@kanimasave/shared';
+import type { DogListItemDto, Role, UserDetailDto } from '@kanimasave/shared';
 import { Api } from '../../core/api.service';
 import { CenterStore } from '../../core/center-store.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -142,6 +142,11 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
             <div class="kt-card">
               <div class="kt-card-header min-h-12">
                 <h2 class="kt-card-title text-sm">{{ 'person.authorizedDogsTitle' | t }}</h2>
+                @if (session.can('authorization.grant') && p.status === 'ACTIVE') {
+                  <button type="button" class="kt-btn kt-btn-ghost kt-btn-sm" (click)="openAuth()">
+                    <i class="ki-filled ki-plus"></i>{{ 'person.addDog' | t }}
+                  </button>
+                }
               </div>
               <div class="kt-card-content flex flex-col gap-1.5 text-sm">
                 @for (a of activeAuth(); track a.id) {
@@ -303,6 +308,47 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
           </button>
         </div>
       </cnp-modal>
+      <cnp-modal
+        [open]="authOpen()"
+        [title]="'person.addDogTitle' | t"
+        (closed)="authOpen.set(false)"
+      >
+        <div class="flex flex-col gap-3">
+          <label class="flex flex-col gap-1 text-sm"
+            >{{ 'common.dog' | t }}
+            <select class="kt-select" [(ngModel)]="auth.dogId" name="ad">
+              <option value="" disabled>{{ 'person.chooseDog' | t }}</option>
+              @for (d of dogCandidates(); track d.id) {
+                <option [value]="d.id">
+                  {{ d.boxCode ? d.boxCode + ' · ' : '' }}{{ d.name }}{{ d.isGpp ? ' (GPP)' : '' }}
+                </option>
+              }
+            </select></label
+          >
+          @if (!dogCandidates().length) {
+            <p class="text-xs text-muted-foreground">{{ 'person.noMoreDogs' | t }}</p>
+          }
+          <label class="flex flex-col gap-1 text-sm"
+            >{{ 'detail.expiryOptional' | t
+            }}<input type="date" class="kt-input" [(ngModel)]="auth.expiresAt" name="ae"
+          /></label>
+          @if (selectedDogIsGpp()) {
+            <p class="text-xs text-amber-300">{{ 'detail.gppGrantHint' | t }}</p>
+          }
+        </div>
+        <div footer class="flex w-full justify-end gap-2">
+          <button type="button" class="kt-btn kt-btn-outline" (click)="authOpen.set(false)">
+            {{ 'common.cancel' | t }}</button
+          ><button
+            type="button"
+            class="kt-btn kt-btn-primary"
+            [disabled]="!auth.dogId"
+            (click)="addAuth()"
+          >
+            {{ 'detail.grant' | t }}
+          </button>
+        </div>
+      </cnp-modal>
     } @else {
       <cnp-empty [title]="'common.loading' | t" icon="ki-loading" />
     }
@@ -323,6 +369,20 @@ export class PersonDetailComponent {
   readonly activeAuth = computed(() =>
     (this.person()?.authorizations ?? []).filter((a) => a.active),
   );
+  readonly authOpen = signal(false);
+  readonly dogs = signal<DogListItemDto[]>([]);
+  auth = { dogId: '', expiresAt: '' };
+  /** Perros presentes del centro que esta persona aún no tiene autorizados. */
+  readonly dogCandidates = computed(() => {
+    const authorized = new Set(this.activeAuth().map((a) => a.dogId));
+    return this.dogs()
+      .filter((d) => d.status === 'PRESENT' && !authorized.has(d.id))
+      .sort(
+        (a, b) =>
+          (a.boxCode ?? '').localeCompare(b.boxCode ?? '', undefined, { numeric: true }) ||
+          a.name.localeCompare(b.name),
+      );
+  });
   readonly focus = computed(() => {
     const w = this.person()?.recentWalks.find((x) => x.status === 'ACTIVE');
     return w?.dogs[0] ? { kind: 'dog' as const, id: w.dogs[0].dogId } : null;
@@ -382,6 +442,33 @@ export class PersonDetailComponent {
       });
       toast(this.i18n.t('person.licenseSaved'), 'success');
       this.licenseOpen.set(false);
+      this.person.set(await this.api.get<UserDetailDto>(`/users/${this.id()}`));
+    } catch (e) {
+      toast(this.i18n.error(e), 'error');
+    }
+  }
+  selectedDogIsGpp(): boolean {
+    return this.dogs().some((d) => d.id === this.auth.dogId && d.isGpp);
+  }
+  async openAuth(): Promise<void> {
+    this.auth = { dogId: '', expiresAt: '' };
+    this.authOpen.set(true);
+    const c = this.session.centerId();
+    if (!c) return;
+    try {
+      this.dogs.set(await this.api.get<DogListItemDto[]>(`/centers/${c}/dogs`));
+    } catch (e) {
+      toast(this.i18n.error(e), 'error');
+    }
+  }
+  async addAuth(): Promise<void> {
+    try {
+      await this.api.post(`/dogs/${this.auth.dogId}/authorizations`, {
+        userId: this.id(),
+        ...(this.auth.expiresAt ? { expiresAt: new Date(this.auth.expiresAt).toISOString() } : {}),
+      });
+      toast(this.i18n.t('detail.grantedToast'), 'success');
+      this.authOpen.set(false);
       this.person.set(await this.api.get<UserDetailDto>(`/users/${this.id()}`));
     } catch (e) {
       toast(this.i18n.error(e), 'error');
