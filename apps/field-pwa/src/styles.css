@@ -1,0 +1,40 @@
+/* KanimaSave PWA — tema azul marino / naranja (colores del logo) sobre la paleta oscura de Ionic. Área táctil ≥ 44px. */
+:root,
+.md body,
+.ios body {
+  --ion-font-family: Inter, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --ion-background-color: #070822;
+  --ion-background-color-rgb: 7, 8, 34;
+  --ion-item-background: #0e1034;
+  --ion-toolbar-background: #0a0b2b;
+  --ion-tab-bar-background: #0a0b2b;
+  --ion-card-background: #0e1034;
+  --ion-text-color: #ebebf7;
+  --ion-color-primary: #f2803a;
+  --ion-color-primary-rgb: 242, 128, 58;
+  --ion-color-primary-contrast: #030037;
+  --ion-color-primary-contrast-rgb: 3, 0, 55;
+  --ion-color-primary-shade: #d5712f;
+  --ion-color-primary-tint: #f38d4e;
+  --ion-border-color: #262a5e;
+}
+
+ion-button {
+  --border-radius: 12px;
+  min-height: 48px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #f2803a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

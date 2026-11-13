@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KanimaSave · demo escena</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0a0b2b;
+        color: #e2e8f0;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      #scene {
+        position: absolute;
+        inset: 0;
+      }
+      #bar {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        gap: 6px;
+        z-index: 99;
+      }
+      #bar button {
+        background: #0f2a36;
+        color: #cbd5e1;
+        border: 1px solid #1e4655;
+        border-radius: 6px;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      #info {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 99;
+        background: rgba(8, 24, 32, 0.8);
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="info">—</div>
+    <div id="bar">
+      <button data-mode="overview">Vista</button>
+      <button data-mode="boxes">Boxes</button>
+      <button data-mode="walks">Paseos</button>
+      <button data-mode="vet">Vet</button>
+      <button data-filter="ALL">Todos</button>
+      <button data-filter="ON_WALK">En paseo</button>
+      <button data-filter="ATTENTION">Atención</button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

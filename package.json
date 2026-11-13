@@ -1,0 +1,40 @@
+{
+  "name": "kanimasave",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --stream dev",
+    "dev:web": "pnpm --filter admin-web dev",
+    "dev:pwa": "pnpm --filter field-pwa dev",
+    "dev:api": "pnpm --filter api dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm check:i18n && pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infra/compose.yaml up -d",
+    "infra:down": "docker compose -f infra/compose.yaml down",
+    "db:migrate": "pnpm --filter api prisma:migrate",
+    "db:seed": "pnpm --filter api prisma:seed",
+    "predev": "pnpm --filter ./packages/* build",
+    "test:api": "pnpm --filter api test:e2e",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "openapi": "pnpm --filter api build && pnpm --filter api openapi",
+    "lint:fix": "eslint apps/admin-web apps/field-pwa --fix",
+    "check:i18n": "node tools/check-i18n.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
+    "angular-eslint": "^22.6.0",
+    "eslint": "^10.14.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}

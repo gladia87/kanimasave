@@ -1,0 +1,201 @@
+/* KanimaSave — tema azul marino / naranja (colores del logo) sobre los tokens de Metronic (KTUI). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --primary: #c4511b;
+  --primary-foreground: #ffffff;
+  --ring: #c4511b;
+  --cnp-brand-navy: #030037;
+  --cnp-brand-orange: #f2803a;
+  --radius: 0.625rem;
+  --cnp-scene-bg: #0a0b2b;
+  /* Colores de ANTIGÜEDAD de paseo (independientes de severidad) */
+  --age-green: #22c55e;
+  --age-yellow: #eab308;
+  --age-orange: #f97316;
+  --age-lilac: #a78bfa;
+  --age-blue: #3b82f6;
+  --age-gray: #94a3b8;
+}
+
+.dark {
+  --background: #070822;
+  --foreground: #ebebf7;
+  --card: #0e1034;
+  --card-foreground: #ebebf7;
+  --popover: #12143c;
+  --popover-foreground: #ebebf7;
+  --primary: #f2803a;
+  --primary-foreground: #030037;
+  --secondary: #181b48;
+  --secondary-foreground: #ebebf7;
+  --muted: #15183f;
+  --muted-foreground: #a0a2cb;
+  --accent: #1b1e50;
+  --accent-foreground: #ebebf7;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --mono: #d7d8ee;
+  --mono-foreground: #070822;
+  --border: #262a5e;
+  --input: #2d3270;
+  --ring: #f2803a;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Shell: ancho de sidebar compacto como en los mockups */
+.demo1 {
+  --sidebar-width: 232px;
+  --sidebar-default-width: 232px;
+  --header-height: 64px;
+}
+
+@layer components {
+  .cnp-sidebar {
+    background: var(--background);
+  }
+  .dark .cnp-sidebar {
+    background: linear-gradient(180deg, #0b0c2e 0%, #070822 100%);
+  }
+  .cnp-header {
+    background: color-mix(in oklab, var(--background) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .cnp-logo {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .cnp-logo-sub {
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--muted-foreground);
+  }
+  .cnp-kpi-chip {
+    @apply inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
+  }
+  .cnp-kpi-chip--green {
+    @apply border-emerald-500/40 bg-emerald-500/10 text-emerald-300;
+  }
+  .cnp-kpi-chip--teal {
+    @apply border-cyan-400/40 bg-cyan-400/10 text-cyan-200;
+  }
+  .cnp-kpi-chip--red {
+    @apply border-red-500/50 bg-red-500/15 text-red-300;
+  }
+  .cnp-age-chip {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold text-white;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+  }
+  .cnp-stat {
+    @apply rounded-xl border p-3 flex flex-col items-center justify-center text-center gap-0.5;
+  }
+  .cnp-scene-frame {
+    @apply relative overflow-hidden rounded-xl border border-border;
+    background: var(--cnp-scene-bg);
+  }
+  .cnp-filter-bar {
+    @apply flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2;
+  }
+  .cnp-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors;
+  }
+  .cnp-pill[aria-pressed='true'] {
+    @apply border-primary bg-primary text-primary-foreground;
+  }
+  .cnp-legend-dot {
+    @apply inline-block size-2.5 rounded-full;
+  }
+  .cnp-progress {
+    @apply h-1.5 w-full overflow-hidden rounded-full bg-muted;
+  }
+  .cnp-progress > span {
+    @apply block h-full rounded-full;
+  }
+  .cnp-list-item {
+    @apply flex items-center gap-3 rounded-lg border border-border bg-background/40 p-2.5;
+  }
+  .cnp-section-title {
+    @apply text-sm font-semibold text-foreground flex items-center gap-2;
+  }
+  /* Pestañas de zona (Vista 3D · listas · historial) */
+  .cnp-tabs {
+    @apply flex flex-wrap gap-2;
+  }
+  .cnp-tab {
+    @apply inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary;
+  }
+  .cnp-tab[aria-selected='true'] {
+    @apply border-primary bg-primary font-semibold text-primary-foreground;
+  }
+  .cnp-crumbs {
+    @apply mb-2 flex items-center gap-2 text-sm text-muted-foreground;
+  }
+  .cnp-crumbs a {
+    @apply inline-flex items-center gap-1.5 hover:text-foreground;
+  }
+  .cnp-scene-title {
+    @apply absolute left-3 top-3 z-20 flex items-center gap-3 rounded-xl border border-border bg-card/90 px-4 py-2 backdrop-blur;
+  }
+}
+
+/* Impresión de la lista diaria */
+@media print {
+  .kt-sidebar,
+  .kt-header,
+  .no-print {
+    display: none !important;
+  }
+  .kt-wrapper {
+    padding: 0 !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .print-table td,
+  .print-table th {
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Drawer lateral (ficha abierta desde el plano de zonas). Sin `fill-mode`: al terminar no queda
+   ningún transform, que convertiría el panel en el contenedor de los `position: fixed` internos. */
+.cnp-drawer-in {
+  animation: cnp-drawer-in 0.22s ease-out;
+}
+.cnp-drawer-fade {
+  animation: cnp-drawer-fade 0.22s ease-out;
+}
+@keyframes cnp-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes cnp-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}

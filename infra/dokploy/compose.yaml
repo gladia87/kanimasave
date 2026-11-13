@@ -1,0 +1,78 @@
+# KanimaSave · PRODUCCIÓN / STAGING en servidor propio con Dokploy (Docker Compose).
+# - Imágenes versionadas por commit construidas en CI (no se compila en el servidor).
+# - Secretos en variables de entorno de Dokploy (nunca en Git). Un proyecto por entorno.
+# - PostgreSQL y MinIO solo en red interna, sin puertos publicados; volúmenes nombrados.
+# - Dominios/HTTPS con Traefik (pestaña «Domains» de Dokploy), ver README.md de esta carpeta.
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kanimasave}
+      POSTGRES_USER: ${POSTGRES_USER:-kanimasave}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir en Dokploy}
+    volumes:
+      - kanimasave_pg:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  minio:
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+    restart: unless-stopped
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?definir en Dokploy}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?definir en Dokploy}
+      # Si el navegador sube fotos con URL firmada, restringir CORS a los dominios de web/PWA.
+      MINIO_API_CORS_ALLOW_ORIGIN: ${WEB_ORIGIN},${PWA_ORIGIN}
+    volumes:
+      - kanimasave_minio:/data
+    networks: [internal, dokploy-network] # la consola (9001) NO se publica; solo la API S3 por dominio dedicado
+
+  api:
+    image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-api:${TAG:?tag de imagen}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      API_PORT: 3100
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kanimasave}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kanimasave}?schema=public
+      CORS_ORIGINS: ${WEB_ORIGIN},${PWA_ORIGIN}
+      COOKIE_SECURE: 'true'
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-60}
+      S3_ENDPOINT: minio
+      S3_PORT: 9000
+      S3_USE_SSL: 'false'
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?usuario de servicio con acceso solo al bucket}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?definir en Dokploy}
+      S3_BUCKET: ${S3_BUCKET:-kanimasave-private}
+      S3_REGION: us-east-1
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?https://files.dominio}
+    networks: [internal, dokploy-network]
+
+  admin-web:
+    image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-admin-web:${TAG}
+    restart: unless-stopped
+    networks: [dokploy-network]
+
+  field-pwa:
+    image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-field-pwa:${TAG}
+    restart: unless-stopped
+    networks: [dokploy-network]
+
+volumes:
+  kanimasave_pg:
+  kanimasave_minio:
+
+networks:
+  internal:
+    internal: true
+  dokploy-network:
+    external: true

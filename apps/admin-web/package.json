@@ -1,0 +1,44 @@
+{
+  "name": "admin-web",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "dev": "ng serve --port 4210 --proxy-config proxy.conf.json",
+    "start": "ng serve",
+    "build": "ng build",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "test": "ng test --watch=false",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "dependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "@kanimasave/scene": "workspace:*",
+    "@kanimasave/shared": "workspace:*",
+    "@keenthemes/ktui": "^1.2.7",
+    "apexcharts": "^5.3.0",
+    "socket.io-client": "^4.8.4",
+    "three": "~0.187.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.6",
+    "@angular/cli": "^22.2.6",
+    "@angular/compiler-cli": "^22.2.0",
+    "jsdom": "^30.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0",
+    "tailwindcss": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.6",
+    "zone.js": "~0.16.0"
+  }
+}

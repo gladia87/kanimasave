@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+apps/admin-web/public/metronic
+apps/field-pwa/www
+**/generated
+apps/admin-web/src/styles/metronic
+docs/api/openapi.json
+apps/api/prisma/migrations
+test-results
+playwright-report

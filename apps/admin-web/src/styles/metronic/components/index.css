@@ -1,0 +1,16 @@
+/* Subconjunto de componentes Metronic usados por KanimaSave (los demás requieren vendors no incluidos). */
+@custom-variant light (&:not(.dark *));
+
+.appearance-none {
+	background-image: none !important;
+	box-shadow: none;
+	background-color: transparent;
+	border: 0;
+	width: 0;
+	height: 0;
+}
+
+@import './apexcharts.css';
+@import './container.css';
+@import './menu.css';
+@import './scrollable.css';

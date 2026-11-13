@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.angular
+**/www
+**/coverage
+**/.env
+test-results
+playwright-report
+.git

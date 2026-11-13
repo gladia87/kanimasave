@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '10.34.9'
+
+jobs:
+  checks:
+    name: Lint, tipos y tests unitarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm --filter ./packages/* build
+      - run: pnpm --filter api prisma:generate
+      - run: pnpm typecheck
+      # Traducciones es/ca (check:i18n) + ESLint de web y PWA + oxlint de la API
+      - run: pnpm lint
+      - run: pnpm test
+
+  integration:
+    name: Integración API (PostgreSQL + MinIO reales)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          { POSTGRES_DB: kanimasave, POSTGRES_USER: kanimasave, POSTGRES_PASSWORD: kanimasave_dev_password }
+        ports: ['5434:5432']
+        options: --health-cmd "pg_isready -U kanimasave" --health-interval 5s --health-retries 20
+      minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        env: { MINIO_ROOT_USER: kanimasave, MINIO_ROOT_PASSWORD: kanimasave_dev_minio_password }
+        ports: ['9010:9000']
+        options: --entrypoint "minio" --health-cmd "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example apps/api/.env
+      - run: pnpm --filter @kanimasave/shared build && pnpm --filter api build
+      - run: pnpm test:api
+      - name: OpenAPI sin cambios no versionados
+        run: pnpm --filter api openapi && git diff --exit-code docs/api/openapi.json
+
+  e2e:
+    name: E2E web + PWA (Playwright)
+    runs-on: ubuntu-latest
+    needs: [checks]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          { POSTGRES_DB: kanimasave, POSTGRES_USER: kanimasave, POSTGRES_PASSWORD: kanimasave_dev_password }
+        ports: ['5434:5432']
+        options: --health-cmd "pg_isready -U kanimasave" --health-interval 5s --health-retries 20
+      minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        env: { MINIO_ROOT_USER: kanimasave, MINIO_ROOT_PASSWORD: kanimasave_dev_minio_password }
+        ports: ['9010:9000']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example apps/api/.env
+      - run: pnpm --filter ./packages/* build && pnpm --filter api build
+      - run: pnpm --filter api prisma:deploy && pnpm --filter api prisma:seed
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env: { CI: 'true' }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report }
+
+  images:
+    name: Imágenes versionadas
+    if: github.ref == 'refs/heads/main'
+    needs: [checks, integration, e2e]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    strategy:
+      matrix:
+        include:
+          - { name: kanimasave-api, file: infra/docker/api.Dockerfile, app: api }
+          - { name: kanimasave-admin-web, file: infra/docker/web.Dockerfile, app: admin-web }
+          - { name: kanimasave-field-pwa, file: infra/docker/web.Dockerfile, app: field-pwa }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          build-args: APP=${{ matrix.app }}
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:sha-${{ github.sha }}
+      - name: Escaneo de vulnerabilidades
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:sha-${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
+  deploy-staging:
+    name: Desplegar staging (Dokploy)
+    if: github.ref == 'refs/heads/main'
+    needs: [images]
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Webhook de Dokploy (actualiza TAG y redepliega)
+        run: |
+          curl -fsS -X POST "${{ secrets.DOKPLOY_STAGING_WEBHOOK }}" -H 'Content-Type: application/json' \
+            -d '{"tag":"sha-${{ github.sha }}"}'
+      - name: Smoke test /health/ready
+        run: |
+          for i in $(seq 1 30); do curl -fsS "${{ vars.STAGING_API_URL }}/api/v1/health/ready" && exit 0; sleep 10; done; exit 1

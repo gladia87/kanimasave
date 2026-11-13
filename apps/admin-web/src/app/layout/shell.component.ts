@@ -1,0 +1,501 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  isDevMode,
+  signal,
+  type OnDestroy,
+  afterNextRender,
+} from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import type { Permission } from '@kanimasave/shared';
+import { LOCALES, type Locale } from '@kanimasave/shared';
+import { I18n, TPipe, type TKey } from '../core/i18n/i18n.service';
+import { fmtClock, fmtToday } from '../shared/format';
+import { CenterStore } from '../core/center-store.service';
+import { KTThemeSwitch } from '@keenthemes/ktui';
+import { initKt } from '../core/ktui';
+import { Realtime } from '../core/realtime.service';
+import { Session } from '../core/session.service';
+import { Api } from '../core/api.service';
+import { toast } from '../core/ktui';
+import { AvatarComponent, ModalComponent } from '../shared/ui/ui';
+import { WalkDialogsComponent } from '../shared/walks/walk-dialogs.component';
+
+interface NavItem {
+  path: string;
+  label: TKey;
+  icon: string;
+  perm?: Permission;
+  badge?: 'alerts';
+  exact?: boolean;
+}
+
+const NAV: { heading?: TKey; items: NavItem[] }[] = [
+  {
+    items: [
+      { path: '/', label: 'nav.overview', icon: 'ki-home-3', exact: true },
+      { path: '/paseos', label: 'nav.liveWalks', icon: 'ki-route' },
+      { path: '/lista-diaria', label: 'nav.dailyBoard', icon: 'ki-calendar-tick' },
+    ],
+  },
+  {
+    heading: 'nav.facility',
+    items: [
+      { path: '/perros', label: 'nav.dogs', icon: 'ki-abstract-26' },
+      { path: '/boxes', label: 'nav.boxes', icon: 'ki-home-2' },
+      { path: '/veterinaria', label: 'nav.vet', icon: 'ki-pulse' },
+      { path: '/comedor', label: 'nav.dining', icon: 'ki-coffee' },
+      {
+        path: '/alertas',
+        label: 'nav.alerts',
+        icon: 'ki-notification-status',
+        badge: 'alerts',
+      },
+      { path: '/seguimientos', label: 'nav.tracking', icon: 'ki-kanban' },
+    ],
+  },
+  {
+    heading: 'nav.management',
+    items: [
+      { path: '/personas', label: 'nav.team', icon: 'ki-people', perm: 'walk.read.all' },
+      { path: '/informes', label: 'nav.reports', icon: 'ki-chart-simple', perm: 'reports.read' },
+      {
+        path: '/configuracion',
+        label: 'nav.settings',
+        icon: 'ki-setting-2',
+        perm: 'center.settings',
+      },
+      { path: '/auditoria', label: 'nav.audit', icon: 'ki-shield-tick', perm: 'audit.read' },
+    ],
+  },
+];
+
+@Component({
+  selector: 'cnp-shell',
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    AvatarComponent,
+    ModalComponent,
+    WalkDialogsComponent,
+    TPipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex grow' },
+  template: `
+    <a
+      href="#content"
+      class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+      >{{ 'shell.skip' | t }}</a
+    >
+    <!-- Sidebar -->
+    <aside
+      class="kt-sidebar cnp-sidebar border-e border-e-border fixed top-0 bottom-0 z-20 lg:flex flex-col items-stretch shrink-0"
+      [class.hidden]="!mobileNav()"
+      [class.flex]="mobileNav()"
+      id="sidebar"
+      [attr.aria-label]="'shell.mainNav' | t"
+    >
+      <div class="kt-sidebar-header flex items-center gap-2 px-5 shrink-0 h-(--header-height)">
+        <img src="brand/kanimasave-mark-dark.png" alt="" class="size-9 dark:hidden" />
+        <img src="brand/kanimasave-mark-light.png" alt="" class="hidden size-9 dark:block" />
+        <span class="flex flex-col leading-none">
+          <span class="cnp-logo text-xl text-foreground">KanimaSave</span>
+          <span class="cnp-logo-sub">by CMS Group</span>
+        </span>
+        <button
+          type="button"
+          class="ms-auto kt-btn kt-btn-icon kt-btn-ghost lg:hidden"
+          (click)="mobileNav.set(false)"
+          [attr.aria-label]="'shell.closeMenu' | t"
+        >
+          <i class="ki-filled ki-cross"></i>
+        </button>
+      </div>
+      <nav class="kt-sidebar-content flex grow shrink-0 py-4 pe-2 overflow-y-auto">
+        <div class="kt-menu flex flex-col grow gap-1 ps-3 pe-1 w-full" role="list">
+          @for (group of nav(); track $index) {
+            @if (group.heading) {
+              <div class="kt-menu-item pt-3 pb-1">
+                <span
+                  class="kt-menu-heading uppercase text-[11px] font-semibold text-muted-foreground ps-2.5"
+                  >{{ group.heading | t }}</span
+                >
+              </div>
+            }
+            @for (item of group.items; track item.path) {
+              <div
+                class="kt-menu-item"
+                role="listitem"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: !!item.exact }"
+              >
+                <a
+                  class="kt-menu-link flex items-center grow gap-2.5 rounded-lg border border-transparent px-2.5 py-2 hover:bg-accent/60 kt-menu-item-active:bg-primary/12 kt-menu-item-active:border-primary/30"
+                  [routerLink]="item.path"
+                  (click)="mobileNav.set(false)"
+                >
+                  <span
+                    class="kt-menu-icon text-muted-foreground w-5 kt-menu-item-active:text-primary"
+                    ><i class="ki-filled text-lg" [class]="item.icon"></i
+                  ></span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary"
+                    >{{ item.label | t }}</span
+                  >
+                  @if (item.badge === 'alerts' && store.criticalAlerts().length) {
+                    <span
+                      class="ms-auto kt-badge kt-badge-sm kt-badge-destructive"
+                      [attr.aria-label]="
+                        'shell.seriousAlerts' | t: { count: store.criticalAlerts().length }
+                      "
+                      >{{ store.criticalAlerts().length }}</span
+                    >
+                  }
+                </a>
+              </div>
+            }
+          }
+          @if (canDevReset()) {
+            <!-- SOLO DESARROLLO: no se muestra en el build de producción -->
+            <div class="kt-menu-item mt-auto pt-4" role="listitem">
+              <button
+                type="button"
+                class="kt-menu-link flex w-full items-center gap-2.5 rounded-lg border border-dashed border-amber-500/50 px-2.5 py-2 text-start hover:bg-amber-500/10"
+                (click)="devResetOpen.set(true)"
+                data-testid="dev-reset"
+              >
+                <span class="kt-menu-icon w-5 text-amber-400"
+                  ><i class="ki-filled ki-arrows-circle text-lg"></i
+                ></span>
+                <span class="kt-menu-title text-sm font-medium text-amber-300">{{
+                  'dev.reset' | t
+                }}</span>
+                <span class="ms-auto kt-badge kt-badge-sm kt-badge-warning kt-badge-outline"
+                  >DEV</span
+                >
+              </button>
+            </div>
+          }
+        </div>
+      </nav>
+      <div
+        class="border-t border-border p-3 text-[11px] text-muted-foreground flex items-center gap-2"
+      >
+        <span
+          class="cnp-legend-dot"
+          [class]="realtime.connected() ? 'bg-emerald-400' : 'bg-amber-400'"
+        ></span>
+        {{ (realtime.connected() ? 'shell.live' : 'shell.reconnecting') | t }}
+        @if (store.lastUpdated(); as t) {
+          <span class="ms-auto">{{ 'shell.updated' | t: { time: time(t) } }}</span>
+        }
+      </div>
+    </aside>
+    @if (mobileNav()) {
+      <div
+        class="fixed inset-0 z-10 bg-black/50 lg:hidden"
+        (click)="mobileNav.set(false)"
+        aria-hidden="true"
+      ></div>
+    }
+
+    <div class="kt-wrapper flex grow flex-col min-w-0">
+      <header
+        class="kt-header cnp-header fixed top-0 z-10 start-0 end-0 flex items-stretch shrink-0 border-b border-border"
+        id="header"
+      >
+        <div class="kt-container-fluid flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              class="kt-btn kt-btn-icon kt-btn-ghost lg:hidden"
+              (click)="mobileNav.set(true)"
+              [attr.aria-label]="'shell.openMenu' | t"
+            >
+              <i class="ki-filled ki-menu text-xl"></i>
+            </button>
+            <!-- Selector de centro (KTUI dropdown) -->
+            <div data-kt-dropdown="true" data-kt-dropdown-placement="bottom-start">
+              <button
+                type="button"
+                data-kt-dropdown-toggle="true"
+                class="kt-btn kt-btn-ghost gap-2 px-2"
+                [attr.aria-label]="'shell.changeCenter' | t"
+              >
+                <i class="ki-filled ki-geolocation-home text-primary"></i>
+                <span class="text-sm font-semibold truncate max-w-[180px]">{{
+                  session.center()?.centerName ?? '—'
+                }}</span>
+                <i class="ki-filled ki-down text-xs text-muted-foreground"></i>
+              </button>
+              <div data-kt-dropdown-menu="true" class="kt-dropdown-menu w-64 hidden">
+                <ul class="kt-dropdown-menu-sub">
+                  @for (m of session.memberships(); track m.centerId) {
+                    <li>
+                      <button
+                        type="button"
+                        class="kt-dropdown-menu-link w-full"
+                        data-kt-dropdown-dismiss="true"
+                        (click)="session.selectCenter(m.centerId)"
+                      >
+                        <i
+                          class="ki-filled"
+                          [class]="
+                            m.centerId === session.centerId()
+                              ? 'ki-check-circle text-primary'
+                              : 'ki-geolocation-home'
+                          "
+                        ></i>
+                        {{ m.centerName }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="hidden md:flex items-center gap-3 text-sm text-muted-foreground">
+            <span class="flex items-center gap-1.5"
+              ><i class="ki-filled ki-calendar"></i>{{ today() }}</span
+            >
+            <span class="flex items-center gap-1.5"
+              ><i class="ki-filled ki-time"></i>{{ clock() }}</span
+            >
+          </div>
+          <div class="flex items-center gap-2">
+            @if (store.summary(); as s) {
+              <span
+                class="cnp-kpi-chip cnp-kpi-chip--green hidden sm:inline-flex"
+                [title]="'shell.dogsPresent' | t"
+                ><i class="ki-filled ki-abstract-26"></i
+                >{{ 'shell.dogsChip' | t: { count: s.dogsPresent } }}</span
+              >
+              <span
+                class="cnp-kpi-chip cnp-kpi-chip--teal hidden sm:inline-flex"
+                [title]="'shell.walkersNow' | t"
+                ><i class="ki-filled ki-people"></i
+                >{{ 'shell.walkersChip' | t: { count: s.activeWalkers } }}</span
+              >
+              <a
+                routerLink="/alertas"
+                class="cnp-kpi-chip"
+                [class]="s.criticalAlerts ? 'cnp-kpi-chip--red' : 'cnp-kpi-chip--teal'"
+                [title]="'shell.openAlerts' | t"
+              >
+                <i class="ki-filled ki-notification-status"></i
+                >{{ 'shell.alertsChip' | t: { count: s.openAlerts } }}
+              </a>
+            }
+            <!-- Usuario -->
+            <div data-kt-dropdown="true" data-kt-dropdown-placement="bottom-end">
+              <button
+                type="button"
+                data-kt-dropdown-toggle="true"
+                class="flex items-center gap-2 rounded-full"
+                [attr.aria-label]="'shell.userMenu' | t"
+              >
+                <cnp-avatar
+                  [src]="session.me()?.user?.photoUrl"
+                  [alt]="session.displayName()"
+                  [size]="34"
+                  kind="person"
+                />
+              </button>
+              <div data-kt-dropdown-menu="true" class="kt-dropdown-menu w-64 hidden">
+                <div class="px-3 py-2.5 border-b border-border">
+                  <div class="text-sm font-semibold">{{ session.displayName() }}</div>
+                  <div class="text-xs text-muted-foreground">
+                    &#64;{{ session.me()?.user?.username }} · {{ roles() }}
+                  </div>
+                </div>
+                <ul class="kt-dropdown-menu-sub">
+                  <li>
+                    <a
+                      class="kt-dropdown-menu-link"
+                      [routerLink]="['/personas', session.me()?.user?.id]"
+                      data-kt-dropdown-dismiss="true"
+                      ><i class="ki-filled ki-profile-circle"></i>{{ 'shell.myProfile' | t }}</a
+                    >
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      class="kt-dropdown-menu-link w-full"
+                      (click)="toggleTheme()"
+                    >
+                      <i class="ki-filled ki-moon"></i>{{ 'shell.toggleTheme' | t }}
+                    </button>
+                  </li>
+                  <li class="px-3 pt-2 pb-1 text-[11px] uppercase text-muted-foreground">
+                    {{ 'shell.language' | t }}
+                  </li>
+                  @for (l of locales; track l.code) {
+                    <li>
+                      <button
+                        type="button"
+                        class="kt-dropdown-menu-link w-full"
+                        [attr.aria-pressed]="i18n.locale() === l.code"
+                        [attr.data-testid]="'locale-' + l.code"
+                        (click)="setLocale(l.code)"
+                      >
+                        <i
+                          class="ki-filled"
+                          [class]="
+                            i18n.locale() === l.code
+                              ? 'ki-check-circle text-primary'
+                              : 'ki-message-text'
+                          "
+                        ></i
+                        >{{ l.label }}
+                      </button>
+                    </li>
+                  }
+                  <li>
+                    <button
+                      type="button"
+                      class="kt-dropdown-menu-link w-full text-destructive"
+                      (click)="session.logout()"
+                    >
+                      <i class="ki-filled ki-exit-right"></i>{{ 'shell.logout' | t }}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main id="content" class="grow pt-4 pb-6" tabindex="-1">
+        <div class="kt-container-fluid">
+          @if (store.error(); as err) {
+            <div class="kt-alert kt-alert-destructive mb-3 no-print" role="alert">
+              <i class="ki-filled ki-information-2"></i>
+              {{ 'shell.refreshError' | t: { error: i18n.error(err) } }}
+            </div>
+          }
+          <router-outlet />
+        </div>
+      </main>
+      <cnp-walk-dialogs />
+    </div>
+
+    @if (canDevReset()) {
+      <cnp-modal
+        [open]="devResetOpen()"
+        [title]="'dev.resetTitle' | t"
+        width="480px"
+        (closed)="devResetOpen.set(false)"
+      >
+        <div class="kt-alert kt-alert-warning mb-3">
+          <i class="ki-filled ki-information-2"></i>{{ 'dev.resetWarning' | t }}
+        </div>
+        <p class="text-sm">{{ 'dev.resetBody' | t }}</p>
+        <div footer class="flex w-full justify-end gap-2">
+          <button type="button" class="kt-btn kt-btn-outline" (click)="devResetOpen.set(false)">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button
+            type="button"
+            class="kt-btn kt-btn-primary"
+            (click)="devReset()"
+            data-testid="dev-reset-confirm"
+          >
+            <i class="ki-filled ki-arrows-circle"></i>{{ 'dev.resetConfirm' | t }}
+          </button>
+        </div>
+      </cnp-modal>
+    }
+    @if (devResetting()) {
+      <div
+        class="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-background/90 backdrop-blur-sm"
+        role="status"
+        aria-live="polite"
+      >
+        <span
+          class="size-10 animate-spin rounded-full border-4 border-primary border-t-transparent"
+          aria-hidden="true"
+        ></span>
+        <p class="text-base font-semibold">{{ 'dev.resetting' | t }}</p>
+        <p class="text-sm text-muted-foreground">{{ 'dev.resettingHint' | t }}</p>
+      </div>
+    }
+  `,
+})
+export class ShellComponent implements OnDestroy {
+  readonly session = inject(Session);
+  readonly store = inject(CenterStore);
+  readonly realtime = inject(Realtime);
+  readonly i18n = inject(I18n);
+  readonly locales = LOCALES;
+  readonly mobileNav = signal(false);
+  private readonly api = inject(Api);
+  /** Reinicio de datos demo: solo en `ng serve` (modo desarrollo) y para administración. */
+  readonly canDevReset = computed(
+    () => isDevMode() && this.session.memberships().some((m) => m.roles.includes('ADMIN')),
+  );
+  readonly devResetOpen = signal(false);
+  readonly devResetting = signal(false);
+  private readonly now = signal(new Date());
+  private readonly timer = setInterval(() => this.now.set(new Date()), 15_000);
+
+  readonly nav = computed(() =>
+    NAV.map((g) => ({
+      ...g,
+      items: g.items.filter((i) => !i.perm || this.session.can(i.perm)),
+    })).filter((g) => g.items.length),
+  );
+  readonly today = computed(() => (this.i18n.locale(), fmtToday(this.now())));
+  readonly clock = computed(() => (this.i18n.locale(), fmtClock(this.now())));
+  readonly roles = computed(() =>
+    (this.session.center()?.roles ?? []).map((r) => this.i18n.t(`role.${r}`)).join(', '),
+  );
+
+  constructor() {
+    afterNextRender(() => initKt());
+  }
+
+  time(d: Date): string {
+    return fmtClock(d, true);
+  }
+
+  setLocale(l: Locale): void {
+    this.i18n.setLocale(l);
+  }
+
+  toggleTheme(): void {
+    const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+    const sw = KTThemeSwitch.getInstance();
+    if (sw) sw.setMode(next);
+    else {
+      document.documentElement.classList.remove('dark', 'light');
+      document.documentElement.classList.add(next);
+    }
+  }
+
+  /**
+   * Borra los datos y recarga la demo (día normal con alguna incidencia). La API responde con una
+   * sesión nueva del mismo usuario y el id nuevo del centro activo; luego se recarga la app.
+   */
+  async devReset(): Promise<void> {
+    this.devResetOpen.set(false);
+    this.devResetting.set(true);
+    try {
+      const r = await this.api.post<{ centerId: string | null }>('/dev/reset', {
+        centerId: this.session.centerId() ?? undefined,
+      });
+      if (r.centerId) this.session.selectCenter(r.centerId);
+      window.location.assign('/');
+    } catch (e) {
+      this.devResetting.set(false);
+      toast(this.i18n.error(e), 'error');
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.timer);
+  }
+}

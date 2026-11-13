@@ -1,0 +1,11 @@
+/* Tailwind 4 + Metronic 9 (KTUI) compilados dentro del build de Angular, para que las utilidades
+   usadas en las plantillas se generen. Fuentes CSS copiadas del starter kit de Metronic v9.5. */
+@import 'tailwindcss';
+@source '../node_modules/@keenthemes/ktui/src/';
+
+@import './styles/metronic/config.ktui.css';
+@import '@keenthemes/ktui/styles.css';
+@import './styles/metronic/components/index.css';
+@import './styles/metronic/demo1.css';
+
+@import './styles/kanimasave.css';

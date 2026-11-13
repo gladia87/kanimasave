@@ -1,0 +1,36 @@
+# Entorno de DESARROLLO local. ProducciÃ³n: ver infra/dokploy/.
+name: kanimasave
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: kanimasave
+      POSTGRES_USER: kanimasave
+      POSTGRES_PASSWORD: kanimasave_dev_password
+    ports:
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - kanimasave_pg:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kanimasave -d kanimasave']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # Docker Hub dejó de publicar imágenes oficiales de MinIO; build comunitario del servidor AGPL
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: kanimasave
+      MINIO_ROOT_PASSWORD: kanimasave_dev_minio_password
+      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:4210,http://localhost:4310
+    ports:
+      - '127.0.0.1:9010:9000'
+      - '127.0.0.1:9011:9001'
+    volumes:
+      - kanimasave_minio:/data
+
+volumes:
+  kanimasave_pg:
+  kanimasave_minio:

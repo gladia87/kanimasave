@@ -1,0 +1,64 @@
+# Despliegue en servidor propio con Dokploy
+
+Esquema de despliegue de producción y staging (§10). Los valores marcados como _pendiente_ dependen de decisiones del promotor (§13.3): hardware, dominio, correo transaccional, destino de backups, RPO/RTO.
+
+## 1. Proyectos y entornos
+
+- Un proyecto Dokploy `kanimasave` con dos entornos independientes: `staging` y `production`.
+- Cada entorno es un servicio **Docker Compose** apuntando a `infra/dokploy/compose.yaml` del repositorio.
+- Variables (pestaña _Environment_), nunca en Git:
+
+| Variable                                  | Ejemplo                                                | Notas                                               |
+| ----------------------------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| `TAG`                                     | `sha-1a2b3c4`                                          | Imagen versionada por commit (CI)                   |
+| `REGISTRY`                                | `ghcr.io/<org>`                                        | Registro de contenedores                            |
+| `POSTGRES_PASSWORD`                       | —                                                      | Generada, distinta por entorno                      |
+| `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` | —                                                      | Solo administración de MinIO                        |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY`         | —                                                      | Usuario de servicio con política limitada al bucket |
+| `S3_PUBLIC_URL`                           | `https://files.<dominio>`                              | Endpoint HTTPS para URLs firmadas                   |
+| `WEB_ORIGIN` / `PWA_ORIGIN`               | `https://panel.<dominio>` / `https://paseos.<dominio>` | CORS y comprobación de Origin                       |
+| `COOKIE_DOMAIN`                           | _(vacío)_                                              | Vacío = cookie del host. Ver §3                     |
+
+## 2. Dominios y HTTPS (Traefik / Let's Encrypt de Dokploy)
+
+No se duplica el proxy inverso: Traefik de Dokploy enruta por **dominio y prefijo**.
+
+| Dominio (pendiente) | Servicio    | Puerto | Ruta                                                   |
+| ------------------- | ----------- | ------ | ------------------------------------------------------ |
+| `panel.<dominio>`   | `admin-web` | 8080   | `/`                                                    |
+| `panel.<dominio>`   | `api`       | 3100   | `/api` y `/socket.io` (WSS)                            |
+| `paseos.<dominio>`  | `field-pwa` | 8080   | `/`                                                    |
+| `paseos.<dominio>`  | `api`       | 3100   | `/api` y `/socket.io` (WSS)                            |
+| `api.<dominio>`     | `api`       | 3100   | `/` (docs/health; opcional)                            |
+| `files.<dominio>`   | `minio`     | 9000   | `/` (solo si se usan subidas firmadas desde navegador) |
+
+Al servir la API bajo el **mismo dominio** que cada frontend, la cookie de sesión es de primera parte (`HttpOnly; Secure; SameSite=Lax`) y no hace falta CORS para los clientes. La consola de MinIO (9001) **no** se publica.
+
+## 3. Release
+
+1. CI construye y publica `kanimasave-api`, `kanimasave-admin-web`, `kanimasave-field-pwa` con etiqueta `sha-<commit>`.
+2. **Migraciones** (paso de release, antes de cambiar el `TAG`):
+   ```bash
+   docker run --rm --network <proyecto>_internal -e DATABASE_URL=... ghcr.io/<org>/kanimasave-api:sha-XXXX npx prisma migrate deploy
+   ```
+   Nunca `prisma migrate dev` ni seeds de demo en producción (el seed se niega con `NODE_ENV=production`).
+3. Actualizar `TAG` en Dokploy y desplegar (webhook o API de Dokploy desde CI, ver `.github/workflows/ci.yml`).
+4. Smoke tests: `GET https://api.<dominio>/api/v1/health/ready` → `200 {status:"ready"}`; login de prueba en staging.
+5. Rollback: volver al `TAG` anterior. Las migraciones deben ser compatibles hacia atrás durante una versión (expand → migrate → contract).
+
+## 4. Backups (obligatorio antes del piloto)
+
+- **PostgreSQL**: backup programado de Dokploy (o `pg_dump` en cron) a almacenamiento S3 **externo al servidor**, cifrado, con retención definida. La copia de configuración de Dokploy **no** sustituye este backup.
+- **MinIO**: versionado del bucket + réplica (`mc mirror`/replicación) a destino externo; o backup de volumen `kanimasave_minio` con la función de volúmenes de Dokploy.
+- **Prueba de restauración** periódica en entorno aislado (`docs/runbooks/backup-restore.md`). RPO/RTO: _pendiente de aprobación_.
+
+## 5. Bucket privado
+
+```bash
+mc alias set kanimasave https://files.<dominio> $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD
+mc mb --ignore-existing kanimasave/kanimasave-private
+mc anonymous set none kanimasave/kanimasave-private
+mc version enable kanimasave/kanimasave-private
+mc admin user add kanimasave $S3_ACCESS_KEY $S3_SECRET_KEY
+mc admin policy attach kanimasave readwrite --user $S3_ACCESS_KEY   # sustituir por política limitada al bucket
+```
