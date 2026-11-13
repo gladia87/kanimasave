@@ -30,6 +30,7 @@ describe('adaptador de escena', () => {
           isGpp: false,
           healthWarning: false,
           missedMeals: [],
+          walkOverdue: false,
         },
       ],
       walks: [],
@@ -42,6 +43,7 @@ describe('adaptador de escena', () => {
       locationId: 'l1',
       locationSceneKey: 'k1-01',
       sceneState: 'IN_BOX',
+      walkOverdue: false,
     });
     expect(toSceneData(null).dogs).toHaveLength(0);
   });

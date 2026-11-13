@@ -416,9 +416,6 @@ export const es = {
   'boxes.incident': 'incidencia',
   'boxes.review': 'revisión',
   'boxes.selectHint': 'Seleccione un box o un perro en la escena o en la lista.',
-  'boxes.moveTo': 'Mover a box',
-  'boxes.moveReason': 'Cambio desde gestión de boxes',
-  'boxes.moved': 'Perro movido de box',
 
   // Veterinaria
   'vet.region': 'Zona veterinaria',

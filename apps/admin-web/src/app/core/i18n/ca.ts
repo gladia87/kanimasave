@@ -416,9 +416,6 @@ export const ca: Record<AppKey, string> = {
   'boxes.incident': 'incidència',
   'boxes.review': 'revisió',
   'boxes.selectHint': 'Seleccioneu un box o un gos a l’escena o a la llista.',
-  'boxes.moveTo': 'Mou al box',
-  'boxes.moveReason': 'Canvi des de la gestió de boxes',
-  'boxes.moved': 'Gos canviat de box',
 
   // Veterinària
   'vet.region': 'Zona veterinària',
