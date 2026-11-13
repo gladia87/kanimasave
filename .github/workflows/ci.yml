@@ -129,19 +129,5 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: '0'
 
-  deploy-staging:
-    name: Desplegar staging (Dokploy)
-    if: github.ref == 'refs/heads/main'
-    needs: [images]
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      # Staging sigue la etiqueta `main` (pull_policy: always); basta con redesplegar el compose.
-      - name: Redesplegar compose en Dokploy
-        run: |
-          curl -fsS -X POST "${{ vars.DOKPLOY_URL }}/api/compose.deploy" \
-            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" -H 'Content-Type: application/json' \
-            -d '{"composeId":"${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}"}'
-      - name: Smoke test /health/ready
-        run: |
-          for i in $(seq 1 30); do curl -fsS "${{ vars.STAGING_API_URL }}/api/v1/health/ready" && exit 0; sleep 10; done; exit 1
+# Staging no se despliega desde aquí: Dokploy recibe el webhook de push a main de GitHub y
+# compila con infra/dokploy/compose.server-build.yaml (ver infra/dokploy/README.md).
