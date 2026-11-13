@@ -51,6 +51,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     P.WALK_READ_ALL,
     P.WALK_CORRECT,
     P.STATS_READ,
+    P.AUTHORIZATION_GRANT,
     P.LICENSE_MANAGE,
     P.INCIDENT_CREATE,
     P.INCIDENT_RESOLVE,
