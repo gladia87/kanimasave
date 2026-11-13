@@ -70,7 +70,18 @@
   .dark .cnp-sidebar {
     background: linear-gradient(180deg, #0b0c2e 0%, #070822 100%);
   }
+  /* El fondo translúcido + blur va en un pseudo-elemento: un `backdrop-filter`
+     en el propio header crea un bloque contenedor para los hijos `position: fixed`
+     y descoloca los dropdowns de KTUI (Popper, estrategia fixed). */
   .cnp-header {
+    isolation: isolate;
+  }
+  .cnp-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background: color-mix(in oklab, var(--background) 92%, transparent);
     backdrop-filter: blur(8px);
   }
