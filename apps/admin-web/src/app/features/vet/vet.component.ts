@@ -402,15 +402,24 @@ const WAITING_SLOTS = 5;
                 </div>
                 <div class="kt-card-content flex flex-col gap-1.5 p-2">
                   @for (c of care(); track c.dogId) {
-                    <button
-                      type="button"
-                      class="cnp-list-item text-start hover:border-primary"
+                    <div
+                      class="cnp-list-item cursor-pointer text-start hover:border-primary"
                       [class.border-primary]="c.dogId === selected()?.dogId"
                       (click)="selectedDogId.set(c.dogId)"
+                      (keydown.enter)="selectedDogId.set(c.dogId)"
+                      (keydown.space)="$event.preventDefault(); selectedDogId.set(c.dogId)"
+                      tabindex="0"
+                      role="button"
                     >
                       <cnp-avatar [src]="dogOf(c.dogId)?.photoUrl" [alt]="c.name" [size]="34" />
                       <span class="min-w-0 grow">
-                        <span class="block truncate text-sm font-semibold">{{ c.name }}</span>
+                        <a
+                          class="block truncate text-sm font-semibold hover:text-primary hover:underline"
+                          [routerLink]="['/perros', c.dogId]"
+                          (click)="$event.stopPropagation()"
+                          (keydown.enter)="$event.stopPropagation()"
+                          >{{ c.name }}</a
+                        >
                         <span class="block truncate text-xs text-muted-foreground">{{
                           summary(c)
                         }}</span>
@@ -418,7 +427,7 @@ const WAITING_SLOTS = 5;
                       <span class="kt-badge kt-badge-sm shrink-0" [class]="reasonBadge(c.reason)">{{
                         reasonText(c)
                       }}</span>
-                    </button>
+                    </div>
                   }
                 </div>
               </div>

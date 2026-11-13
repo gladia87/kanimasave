@@ -628,7 +628,13 @@ function ranked(dogs: FeedingDogDto[]): Row[] {
         />
         <div class="min-w-0 grow">
           <div class="flex items-baseline gap-2">
-            <span class="truncate font-semibold">{{ r.dog.name }}</span>
+            <a
+              class="truncate font-semibold hover:text-primary hover:underline"
+              [routerLink]="['/perros', r.dog.dogId]"
+              (click)="$event.stopPropagation()"
+              (keydown.enter)="$event.stopPropagation()"
+              >{{ r.dog.name }}</a
+            >
             <span class="shrink-0 text-xs text-muted-foreground">{{
               'common.boxN' | t: { code: r.dog.boxCode ?? '—' }
             }}</span>
