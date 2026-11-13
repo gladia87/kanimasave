@@ -25,7 +25,7 @@ jobs:
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm --filter ./packages/* build
+      - run: pnpm --filter './packages/*' build
       - run: pnpm --filter api prisma:generate
       - run: pnpm typecheck
       # Traducciones es/ca (check:i18n) + ESLint de web y PWA + oxlint de la API
@@ -85,7 +85,7 @@ jobs:
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: cp .env.example apps/api/.env
-      - run: pnpm --filter ./packages/* build && pnpm --filter api build
+      - run: pnpm --filter './packages/*' build && pnpm --filter api build
       - run: pnpm --filter api prisma:deploy && pnpm --filter api prisma:seed
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
@@ -117,7 +117,10 @@ jobs:
           file: ${{ matrix.file }}
           build-args: APP=${{ matrix.app }}
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:sha-${{ github.sha }}
+          # sha-<commit> para releases/rollback; `main` es la que sigue staging (TAG=main en Dokploy)
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:main
       - name: Escaneo de vulnerabilidades
         uses: aquasecurity/trivy-action@0.33.1
         with:
@@ -132,10 +135,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - name: Webhook de Dokploy (actualiza TAG y redepliega)
+      # Staging sigue la etiqueta `main` (pull_policy: always); basta con redesplegar el compose.
+      - name: Redesplegar compose en Dokploy
         run: |
-          curl -fsS -X POST "${{ secrets.DOKPLOY_STAGING_WEBHOOK }}" -H 'Content-Type: application/json' \
-            -d '{"tag":"sha-${{ github.sha }}"}'
+          curl -fsS -X POST "${{ vars.DOKPLOY_URL }}/api/compose.deploy" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" -H 'Content-Type: application/json' \
+            -d '{"composeId":"${{ vars.DOKPLOY_STAGING_COMPOSE_ID }}"}'
       - name: Smoke test /health/ready
         run: |
           for i in $(seq 1 30); do curl -fsS "${{ vars.STAGING_API_URL }}/api/v1/health/ready" && exit 0; sleep 10; done; exit 1

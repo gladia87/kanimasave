@@ -21,7 +21,7 @@
     "infra:down": "docker compose -f infra/compose.yaml down",
     "db:migrate": "pnpm --filter api prisma:migrate",
     "db:seed": "pnpm --filter api prisma:seed",
-    "predev": "pnpm --filter ./packages/* build",
+    "predev": "pnpm --filter './packages/*' build",
     "test:api": "pnpm --filter api test:e2e",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "openapi": "pnpm --filter api build && pnpm --filter api openapi",

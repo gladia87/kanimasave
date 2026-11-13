@@ -313,6 +313,72 @@
         ]
       }
     },
+    "/api/v1/centers/{centerId}/alerts/resolve": {
+      "post": {
+        "operationId": "OperationsController_resolveAlerts",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkResolveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/incidents/resolve": {
+      "post": {
+        "operationId": "OperationsController_resolveIncidents",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkResolveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
     "/api/v1/alerts/{id}": {
       "patch": {
         "operationId": "OperationsController_patchAlert",
@@ -336,6 +402,29 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/dogs/{id}/history": {
+      "get": {
+        "operationId": "OperationsController_dogHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -569,6 +658,118 @@
         ]
       }
     },
+    "/api/v1/centers/{centerId}/tracking": {
+      "get": {
+        "operationId": "TrackingController_list",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Tracking"
+        ]
+      }
+    },
+    "/api/v1/alerts/{id}/tracking": {
+      "post": {
+        "operationId": "TrackingController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Tracking"
+        ]
+      }
+    },
+    "/api/v1/tracking/{id}": {
+      "patch": {
+        "operationId": "TrackingController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingPatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Tracking"
+        ]
+      }
+    },
+    "/api/v1/tracking/{id}/notes": {
+      "post": {
+        "operationId": "TrackingController_note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingNoteCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Tracking"
+        ]
+      }
+    },
     "/api/v1/centers": {
       "get": {
         "operationId": "CentersController_list",
@@ -587,6 +788,29 @@
       "get": {
         "operationId": "CentersController_publicList",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Centers"
+        ]
+      }
+    },
+    "/api/v1/public/devices/{id}/login-roster": {
+      "get": {
+        "operationId": "CentersController_loginRoster",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -1490,6 +1714,779 @@
         ]
       }
     },
+    "/api/v1/centers/{centerId}/feeding": {
+      "get": {
+        "operationId": "FeedingController_board",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shift",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "all",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      },
+      "post": {
+        "operationId": "FeedingController_serve",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedingCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/feeding/records": {
+      "get": {
+        "operationId": "FeedingController_history",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      }
+    },
+    "/api/v1/feeding/{id}/intake": {
+      "patch": {
+        "operationId": "FeedingController_intake",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      }
+    },
+    "/api/v1/feeding/{id}": {
+      "delete": {
+        "operationId": "FeedingController_undo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      }
+    },
+    "/api/v1/dogs/{id}/feeding-plan": {
+      "patch": {
+        "operationId": "FeedingController_plan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedingPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Feeding"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/inventory": {
+      "get": {
+        "operationId": "InventoryController_list",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      },
+      "post": {
+        "operationId": "InventoryController_create",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      }
+    },
+    "/api/v1/inventory/{id}": {
+      "patch": {
+        "operationId": "InventoryController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemPatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      },
+      "delete": {
+        "operationId": "InventoryController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      }
+    },
+    "/api/v1/inventory/{id}/movements": {
+      "post": {
+        "operationId": "InventoryController_move",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      },
+      "get": {
+        "operationId": "InventoryController_movements",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Inventory"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/vet/agenda": {
+      "get": {
+        "operationId": "CareController_agenda",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/dogs/{id}/care": {
+      "get": {
+        "operationId": "CareController_dogCare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/medication-plans": {
+      "get": {
+        "operationId": "CareController_plans",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dogId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "all",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      },
+      "post": {
+        "operationId": "CareController_createPlan",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/medication-plans/{id}": {
+      "patch": {
+        "operationId": "CareController_patchPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/medication-doses": {
+      "post": {
+        "operationId": "CareController_dose",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/medication-doses/{id}": {
+      "delete": {
+        "operationId": "CareController_undoDose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/vet/follow-ups": {
+      "get": {
+        "operationId": "CareController_followUps",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      },
+      "post": {
+        "operationId": "CareController_createFollowUp",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/vet/follow-ups/{id}": {
+      "patch": {
+        "operationId": "CareController_patchFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpPatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/centers/{centerId}/vet/incidents": {
+      "get": {
+        "operationId": "CareController_incidents",
+        "parameters": [
+          {
+            "name": "centerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewed",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/incidents/{id}/vet-review": {
+      "post": {
+        "operationId": "CareController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VetReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
+    "/api/v1/incidents/{id}/needs-vet": {
+      "patch": {
+        "operationId": "CareController_needsVet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeedsVetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Care"
+        ]
+      }
+    },
     "/api/v1/centers/{centerId}/users": {
       "get": {
         "operationId": "UsersController_list",
@@ -1840,6 +2837,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "lang",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1949,6 +2954,30 @@
           "Health"
         ]
       }
+    },
+    "/api/v1/dev/reset": {
+      "post": {
+        "operationId": "DevController_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dev"
+        ]
+      }
     }
   },
   "info": {
@@ -2001,6 +3030,10 @@
         "type": "object",
         "properties": {}
       },
+      "BulkResolveDto": {
+        "type": "object",
+        "properties": {}
+      },
       "AlertPatchDto": {
         "type": "object",
         "properties": {}
@@ -2018,6 +3051,14 @@
         "properties": {}
       },
       "IncidentPatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "TrackingPatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "TrackingNoteCreateDto": {
         "type": "object",
         "properties": {}
       },
@@ -2077,6 +3118,58 @@
         "type": "object",
         "properties": {}
       },
+      "FeedingCreateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "IntakeDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "FeedingPlanDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ItemCreateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ItemPatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MovementDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PlanCreateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PlanPatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DoseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "FollowUpCreateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "FollowUpPatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "VetReviewDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "NeedsVetDto": {
+        "type": "object",
+        "properties": {}
+      },
       "InvitationDto": {
         "type": "object",
         "properties": {}
@@ -2098,6 +3191,10 @@
         "properties": {}
       },
       "SyncBatchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DevResetDto": {
         "type": "object",
         "properties": {}
       }

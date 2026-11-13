@@ -33,11 +33,25 @@ services:
       - kanimasave_minio:/data
     networks: [internal, dokploy-network] # la consola (9001) NO se publica; solo la API S3 por dominio dedicado
 
+  # Paso de release: aplica migraciones pendientes antes de arrancar la API (nunca `migrate dev` ni seeds).
+  migrate:
+    image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-api:${TAG:?tag de imagen}
+    pull_policy: always
+    restart: 'no'
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kanimasave}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kanimasave}?schema=public
+    networks: [internal]
+
   api:
     image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-api:${TAG:?tag de imagen}
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     environment:
       NODE_ENV: production
       API_PORT: 3100
@@ -59,11 +73,13 @@ services:
 
   admin-web:
     image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-admin-web:${TAG}
+    pull_policy: always
     restart: unless-stopped
     networks: [dokploy-network]
 
   field-pwa:
     image: ${REGISTRY:-ghcr.io/kanimasave}/kanimasave-field-pwa:${TAG}
+    pull_policy: always
     restart: unless-stopped
     networks: [dokploy-network]
 

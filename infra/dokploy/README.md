@@ -36,13 +36,9 @@ Al servir la API bajo el **mismo dominio** que cada frontend, la cookie de sesi�
 
 ## 3. Release
 
-1. CI construye y publica `kanimasave-api`, `kanimasave-admin-web`, `kanimasave-field-pwa` con etiqueta `sha-<commit>`.
-2. **Migraciones** (paso de release, antes de cambiar el `TAG`):
-   ```bash
-   docker run --rm --network <proyecto>_internal -e DATABASE_URL=... ghcr.io/<org>/kanimasave-api:sha-XXXX npx prisma migrate deploy
-   ```
-   Nunca `prisma migrate dev` ni seeds de demo en producción (el seed se niega con `NODE_ENV=production`).
-3. Actualizar `TAG` en Dokploy y desplegar (webhook o API de Dokploy desde CI, ver `.github/workflows/ci.yml`).
+1. CI construye y publica `kanimasave-api`, `kanimasave-admin-web`, `kanimasave-field-pwa` con etiquetas `sha-<commit>` y `main`.
+2. **Migraciones**: el servicio `migrate` del compose ejecuta `prisma migrate deploy` en cada despliegue y la API no arranca hasta que termina bien. Nunca `prisma migrate dev` ni seeds de demo en producción (el seed se niega con `NODE_ENV=production`).
+3. **Staging** usa `TAG=main` (`pull_policy: always`): el job `deploy-staging` llama a `compose.deploy` de la API de Dokploy (secreto `DOKPLOY_API_KEY`, variables `DOKPLOY_URL` y `DOKPLOY_STAGING_COMPOSE_ID` del entorno `staging` de GitHub). **Producción** fija `TAG=sha-<commit>` y se despliega a mano.
 4. Smoke tests: `GET https://api.<dominio>/api/v1/health/ready` → `200 {status:"ready"}`; login de prueba en staging.
 5. Rollback: volver al `TAG` anterior. Las migraciones deben ser compatibles hacia atrás durante una versión (expand → migrate → contract).
 
