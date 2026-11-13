@@ -38,30 +38,59 @@ Al servir la API bajo el **mismo dominio** que cada frontend, la cookie de sesi√
 
 `compose.server-build.yaml` publica puertos en el servidor Dokploy (192.168.10.107) y el nginx frontal termina TLS y enruta por prefijo:
 
-| Servicio    | Puerto host | Ruta en nginx                                 |
-| ----------- | ----------- | --------------------------------------------- |
-| `admin-web` | 8110        | `/` del dominio del panel                     |
-| `field-pwa` | 8111        | `/` del dominio de la PWA                     |
-| `api`       | 8112        | `/api` y `/socket.io` de ambos dominios (WS)  |
-| `minio`     | 8113        | `/` del dominio de archivos (`S3_PUBLIC_URL`) |
+| Servicio    | Puerto host | Ruta en nginx                                                          |
+| ----------- | ----------- | ---------------------------------------------------------------------- |
+| `admin-web` | 8110        | `/` de `kanimasave.gladiatech.com` (panel)                             |
+| `field-pwa` | 8111        | `/` de `kanimasave-app.gladiatech.com` (PWA)                           |
+| `api`       | 8112        | `/api/` y `/socket.io/` de ambos dominios (WebSocket)                  |
+| `minio`     | 8113        | `/kanimasave-private/` del panel (`S3_PUBLIC_URL` = dominio del panel) |
+
+Variables en Dokploy: `WEB_ORIGIN=https://kanimasave.gladiatech.com`, `PWA_ORIGIN=https://kanimasave-app.gladiatech.com`, `S3_PUBLIC_URL=https://kanimasave.gladiatech.com`. Las URLs firmadas de fotos son de tipo ruta (`/<bucket>/<objeto>`), as√≠ que MinIO cuelga del dominio del panel sin dominio propio; nginx debe conservar `Host` y la ruta tal cual.
 
 ```nginx
-# Repetir el bloque para el dominio de la PWA cambiando 8110 por 8111.
+# Panel: kanimasave.gladiatech.com
 server {
+  listen 443 ssl; http2 on;
   server_name kanimasave.gladiatech.com;
+  # ssl_certificate / ssl_certificate_key: los de tu nginx
   client_max_body_size 12m;
-  location / { proxy_pass http://192.168.10.107:8110; include proxy_params; }
-  location /api/ { proxy_pass http://192.168.10.107:8112; include proxy_params; }
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+
+  location / { proxy_pass http://192.168.10.107:8110; }
+  location /api/ { proxy_pass http://192.168.10.107:8112; }
   location /socket.io/ {
-    proxy_pass http://192.168.10.107:8112; include proxy_params;
-    proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";
+    proxy_pass http://192.168.10.107:8112;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 1h;
   }
+  # Fotos (URLs firmadas de MinIO): sin reescritura de ruta ni de Host
+  location /kanimasave-private/ { proxy_pass http://192.168.10.107:8113; proxy_buffering off; }
 }
-# Dominio de archivos: conservar Host (las URLs firmadas lo incluyen en la firma).
+
+# PWA de campo: kanimasave-app.gladiatech.com
 server {
-  server_name files.<dominio>;
+  listen 443 ssl; http2 on;
+  server_name kanimasave-app.gladiatech.com;
   client_max_body_size 12m;
-  location / { proxy_pass http://192.168.10.107:8113; proxy_set_header Host $host; }
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+
+  location / { proxy_pass http://192.168.10.107:8111; }
+  location /api/ { proxy_pass http://192.168.10.107:8112; }
+  location /socket.io/ {
+    proxy_pass http://192.168.10.107:8112;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 1h;
+  }
 }
 ```
 
