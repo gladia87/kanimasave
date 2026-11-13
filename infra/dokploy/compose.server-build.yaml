@@ -50,6 +50,38 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-kanimasave}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kanimasave}?schema=public
     networks: [internal]
 
+  # Datos de DEMO (100 % ficticios) para staging: solo con DEMO_SEED=true y solo si la BD no tiene
+  # usuarios (SEED_ONLY_IF_EMPTY), así los redespliegues no borran nada. Usa la etapa `build` de la
+  # imagen de la API, que incluye tsx y el código fuente del seed. Nunca activar en producción.
+  demo-seed:
+    image: kanimasave-api-build:local
+    build: { <<: *api-build, target: build }
+    restart: 'no'
+    working_dir: /repo/apps/api
+    command:
+      - sh
+      - -c
+      - |
+        if [ "$$DEMO_SEED" != "true" ]; then echo "DEMO_SEED desactivado"; exit 0; fi
+        for i in $$(seq 1 30); do wget -q -O /dev/null http://minio:9000/minio/health/live && break; sleep 2; done
+        exec node --import tsx prisma/seed.ts
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio: { condition: service_started }
+    environment:
+      NODE_ENV: staging
+      DEMO_SEED: ${DEMO_SEED:-false}
+      SEED_ONLY_IF_EMPTY: 'true'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kanimasave}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kanimasave}?schema=public
+      S3_ENDPOINT: minio
+      S3_PORT: 9000
+      S3_USE_SSL: 'false'
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-kanimasave-private}
+      S3_REGION: us-east-1
+    networks: [internal]
+
   api:
     image: kanimasave-api:local
     build: *api-build
@@ -57,6 +89,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      demo-seed: { condition: service_completed_successfully }
     environment:
       NODE_ENV: production
       API_PORT: 3100

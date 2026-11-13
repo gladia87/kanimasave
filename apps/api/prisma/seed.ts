@@ -324,6 +324,11 @@ async function reset() {
 }
 
 async function main() {
+  // Despliegues de demo (servicio `demo-seed`): solo la primera vez, nunca sobre datos existentes.
+  if (process.env['SEED_ONLY_IF_EMPTY'] === 'true' && (await prisma.user.count()) > 0) {
+    console.log('→ La base de datos ya tiene usuarios: no se recarga la demo.');
+    return;
+  }
   console.log('→ Reiniciando datos de desarrollo…');
   await reset();
   const passwordHash = await hash(DEMO_PASSWORD, {
