@@ -42,12 +42,13 @@ jobs:
           { POSTGRES_DB: kanimasave, POSTGRES_USER: kanimasave, POSTGRES_PASSWORD: kanimasave_dev_password }
         ports: ['5434:5432']
         options: --health-cmd "pg_isready -U kanimasave" --health-interval 5s --health-retries 20
-      minio:
-        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-        env: { MINIO_ROOT_USER: kanimasave, MINIO_ROOT_PASSWORD: kanimasave_dev_minio_password }
-        ports: ['9010:9000']
-        options: --entrypoint "minio" --health-cmd "true"
     steps:
+      # MinIO necesita el comando `server`, que los services de Actions no permiten pasar
+      - name: Arrancar MinIO
+        run: |
+          docker run -d --name minio -p 9010:9000 -e MINIO_ROOT_USER=kanimasave \
+            -e MINIO_ROOT_PASSWORD=kanimasave_dev_minio_password pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+          for i in $(seq 1 30); do curl -fsS http://localhost:9010/minio/health/live && exit 0; sleep 2; done; docker logs minio; exit 1
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: '${{ env.PNPM_VERSION }}' }
@@ -71,11 +72,12 @@ jobs:
           { POSTGRES_DB: kanimasave, POSTGRES_USER: kanimasave, POSTGRES_PASSWORD: kanimasave_dev_password }
         ports: ['5434:5432']
         options: --health-cmd "pg_isready -U kanimasave" --health-interval 5s --health-retries 20
-      minio:
-        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-        env: { MINIO_ROOT_USER: kanimasave, MINIO_ROOT_PASSWORD: kanimasave_dev_minio_password }
-        ports: ['9010:9000']
     steps:
+      - name: Arrancar MinIO
+        run: |
+          docker run -d --name minio -p 9010:9000 -e MINIO_ROOT_USER=kanimasave \
+            -e MINIO_ROOT_PASSWORD=kanimasave_dev_minio_password pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+          for i in $(seq 1 30); do curl -fsS http://localhost:9010/minio/health/live && exit 0; sleep 2; done; docker logs minio; exit 1
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: '${{ env.PNPM_VERSION }}' }

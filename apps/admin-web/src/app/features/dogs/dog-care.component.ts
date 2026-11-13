@@ -67,11 +67,9 @@ const SHIFTS: MealShift[] = ['MORNING', 'MIDDAY', 'EVENING'];
             }
             @for (sh of todayMeals(); track sh.shift) {
               <div class="cnp-list-item flex-wrap" [attr.data-testid]="'meal-' + sh.shift">
-                <span
-                  class="w-11 shrink-0 font-mono font-bold"
-                  [class.text-amber-300]="sh.late"
-                  >{{ sh.time }}</span
-                >
+                <span class="w-11 shrink-0 font-mono font-bold" [class.text-amber-300]="sh.late">{{
+                  sh.time
+                }}</span>
                 <i class="ki-filled ki-coffee text-primary"></i>
                 <span class="grow">{{ 'mealShift.' + sh.shift | t }}</span>
                 @if (sh.record; as r) {
