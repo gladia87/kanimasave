@@ -1,3 +1,5 @@
+import { addDays, diffCalendarDays, localDate } from './dates.js';
+
 /**
  * Ajustes configurables por centro (§1.1 regla 3 y 6). Se guardan en `Center.settings` (JSON).
  * Los colores de ANTIGÜEDAD de paseo son independientes de los colores de severidad/estado.
@@ -39,6 +41,8 @@ export interface CenterSettings {
    * para elegir usuario (solo se escribe la contraseña); `false` pide escribir el usuario.
    */
   loginUserPicker: boolean;
+  /** Cada cuántos días toca limpiar un box o dependencia (por defecto; cada una puede tener el suyo). */
+  cleaningIntervalDays: number;
 }
 
 export interface MealShiftTimes {
@@ -81,6 +85,7 @@ export const DEFAULT_CENTER_SETTINGS: CenterSettings = {
   mealAlertMinutes: 120,
   mealIncidentMinutes: 240,
   loginUserPicker: false,
+  cleaningIntervalDays: 7,
 };
 
 /** Configuración de referencia de Help Guau (HG). */
@@ -152,3 +157,29 @@ export function mealAlertKey(dogId: string, shift: 'MORNING' | 'MIDDAY' | 'EVENI
 
 /** Nota con la que se resuelve sola la alerta de comida al registrar la ración. */
 export const MEAL_AUTO_RESOLVE_NOTE = 'Ración registrada en el comedor.';
+
+export type CleaningStatus = 'OK' | 'DUE' | 'OVERDUE' | 'NEVER';
+
+export interface CleaningSchedule {
+  /** Fecha local `YYYY-MM-DD` de la próxima limpieza; `null` si nunca se ha limpiado. */
+  nextDue: string | null;
+  /** Días que faltan (negativo = retraso); `null` si nunca se ha limpiado. */
+  daysLeft: number | null;
+  status: CleaningStatus;
+}
+
+/**
+ * Próxima limpieza de un box o dependencia: día local de la última limpieza + intervalo.
+ * Sin limpiezas registradas → `NEVER` (toca limpiar ya).
+ */
+export function cleaningSchedule(
+  lastCleanedAt: Date | null | undefined,
+  intervalDays: number,
+  now: Date,
+  timeZone: string,
+): CleaningSchedule {
+  if (!lastCleanedAt) return { nextDue: null, daysLeft: null, status: 'NEVER' };
+  const nextDue = addDays(localDate(lastCleanedAt, timeZone), Math.max(1, intervalDays));
+  const daysLeft = diffCalendarDays(localDate(now, timeZone), nextDue);
+  return { nextDue, daysLeft, status: daysLeft > 0 ? 'OK' : daysLeft === 0 ? 'DUE' : 'OVERDUE' };
+}

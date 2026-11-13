@@ -26,6 +26,7 @@ import { AccessService } from '../access/access.service.js';
 import { AlertsService } from '../alerts/alerts.service.js';
 import { DogStateService } from '../dogs/dog-state.service.js';
 import { DogsModule } from '../dogs/dogs.module.js';
+import { CleaningModule, CleaningService } from '../locations/cleaning.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Controller()
@@ -35,6 +36,7 @@ export class DashboardController {
     private readonly access: AccessService,
     private readonly dogState: DogStateService,
     private readonly alerts: AlertsService,
+    private readonly cleaning: CleaningService,
   ) {}
 
   @Get('centers/:centerId/dashboard')
@@ -144,6 +146,7 @@ export class DashboardController {
       ...medication.map((m) => m.dogId),
     ]);
     const fedKeys = new Set(fed.map((r) => `${r.dogId}:${r.shift}`));
+    const cleaning = await this.cleaning.summaries(centerId, locations);
     return {
       centerId,
       generatedAt: now.toISOString(),
@@ -153,6 +156,7 @@ export class DashboardController {
         name: l.name,
         type: l.type,
         sceneKey: l.sceneKey,
+        needsCleaning: cleaning.get(l.id)?.status === 'OVERDUE',
       })),
       dogs: s.dogs.map((d) => {
         const item = this.dogState.toListItem(d, s);
@@ -359,5 +363,5 @@ export class DashboardController {
   }
 }
 
-@Module({ imports: [DogsModule], controllers: [DashboardController] })
+@Module({ imports: [DogsModule, CleaningModule], controllers: [DashboardController] })
 export class DashboardModule {}

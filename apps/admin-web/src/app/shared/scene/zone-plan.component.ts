@@ -75,6 +75,14 @@ const WARNING_STATES = new Set(['VET_PENDING', 'NEEDS_ATTENTION']);
             "
           >
             <span><i class="ki-filled ki-home-2 text-muted-foreground"></i> {{ box.code }}</span>
+            @if (box.needsCleaning) {
+              <span
+                class="ms-auto me-1 flex text-teal-400"
+                [title]="'cleaning.overdue' | t"
+                [attr.aria-label]="'cleaning.overdue' | t"
+                ><i class="ki-filled ki-brush"></i
+              ></span>
+            }
             @if (box.alert) {
               <span
                 class="kt-badge kt-badge-sm kt-badge-destructive"

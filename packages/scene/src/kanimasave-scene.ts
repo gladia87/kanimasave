@@ -829,6 +829,23 @@ export class KanimaSaveScene {
         });
       }
     }
+    if (showAttention && (this.mode === 'overview' || this.mode === 'boxes')) {
+      for (const l of this.data.locations) {
+        if (!l.needsCleaning || l.type !== 'BOX') continue;
+        const slot = this.slotByLocationId.get(l.id);
+        if (!slot) continue;
+        specs.push({
+          id: `clean:${l.id}`,
+          kind: 'cleaning',
+          icon: 'broom',
+          text: '',
+          priority: 30,
+          anchor: () => slot.anchor,
+          target: { kind: 'location', id: l.id },
+          ariaLabel: fill(this.strings.cleaningDue, { code: l.code }),
+        });
+      }
+    }
     if (showWalk) {
       for (const w of this.walkVisuals.values()) {
         const lead = w.input.dogIds.find((id) => this.dogVisuals.has(id));

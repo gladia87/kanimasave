@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-export type LabelKind = 'walk' | 'alert' | 'pending' | 'info' | 'selected' | 'box';
-export type LabelIcon = 'paw' | 'alert' | 'vet' | 'walker' | 'box' | 'clock' | 'fork' | null;
+export type LabelKind = 'walk' | 'alert' | 'pending' | 'info' | 'selected' | 'box' | 'cleaning';
+export type LabelIcon = 'paw' | 'alert' | 'vet' | 'walker' | 'box' | 'clock' | 'fork' | 'broom' | null;
 
 export interface LabelSpec {
   id: string;
@@ -26,6 +26,8 @@ const ICONS: Record<Exclude<LabelIcon, null>, string> = {
   box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 10v11h20V10L12 3Zm-4 16v-6h8v6H8Z"/></svg>',
   clock:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.6 2.1-1 1.7L11 13V6h2v6.4Z"/></svg>',
+  broom:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 2.2 21 3.8l-6.3 6.3 1.3 1.3-1.6 1.6-6.4-6.4L9.6 5l1.3 1.3 6.3-6.3 2.2 2.2ZM7.2 8.1l7.9 7.9-.9 1.2c-1.3 1.8-3.3 3.6-5.6 4.8l-.8.4-1-1 2-3.1-3.6 2.4-1.4-1.4 2.4-3.6-3.1 2-1-1 .4-.8c1.2-2.3 3-4.3 4.8-5.6l1.2-.9Z"/></svg>',
   fork: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h1.5v6H8V2h1.5v6H11V2h1.5v7a3 3 0 0 1-2.5 3v10h-2V12A3 3 0 0 1 5 9V2Zm11 0c2 0 3.5 2.5 3.5 6v5H17v9h-2V2h1Z"/></svg>',
 };
 
@@ -157,6 +159,8 @@ export const SCENE_CSS = `
 .cnp-label--pending{background:rgba(74,52,6,.94);border-color:#f59e0b;color:#fbbf24}
 .cnp-label--info{background:rgba(9,34,46,.94);border-color:#22d3ee;color:#67e8f9}
 .cnp-label--selected{background:rgba(30,27,75,.95);border-color:#818cf8;color:#c7d2fe}
+.cnp-label--cleaning{background:rgba(6,47,56,.94);border-color:#2dd4bf;color:#5eead4;padding:4px;gap:0}
+.cnp-label--cleaning span:empty{display:none}
 .cnp-label--box{background:rgba(15,23,42,.9);border-color:#64748b;color:#cbd5e1}
 .cnp-scene__note{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:4px 10px;border-radius:6px;background:rgba(7,8,34,.8);color:#b3b5d9;font:500 11px Inter,"Segoe UI",system-ui,sans-serif;pointer-events:none;border:1px solid rgba(129,140,248,.25)}
 @media (prefers-reduced-motion: reduce){.cnp-label{transition:none}}

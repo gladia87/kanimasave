@@ -135,6 +135,16 @@ interface Device {
                 [(ngModel)]="s.offlineSnapshotMaxHours"
                 name="of"
             /></label>
+            <label class="flex flex-col gap-1"
+              >{{ 'settings.cleaningInterval' | t
+              }}<input
+                type="number"
+                class="kt-input"
+                min="1"
+                max="365"
+                [(ngModel)]="s.cleaningIntervalDays"
+                name="ci"
+            /></label>
           </div>
           <div class="kt-card-content flex flex-col gap-1.5 border-t border-border text-sm">
             <label class="flex items-center gap-2 font-medium">

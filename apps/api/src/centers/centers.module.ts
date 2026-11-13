@@ -29,6 +29,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { MediaService } from '../media/media.service.js';
 import { RealtimeService } from '../realtime/realtime.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CleaningModule, CleaningService } from '../locations/cleaning.module.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 class WalkAgeBandDto {
@@ -66,6 +67,7 @@ class SettingsDto {
   @IsOptional() @IsInt() @Min(5) @Max(1440) mealIncidentMinutes?: number | null;
   /** Login de tablets con selector de avatares en lugar de escribir el usuario. */
   @IsOptional() @IsBoolean() loginUserPicker?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(365) cleaningIntervalDays?: number;
 }
 
 class LocationDtoIn {
@@ -75,6 +77,7 @@ class LocationDtoIn {
   @IsOptional() @IsString() @MaxLength(40) sceneKey?: string | null;
   @IsOptional() @IsInt() @Min(1) @Max(20) capacity?: number | null;
   @IsOptional() @IsBoolean() active?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(365) cleaningIntervalDays?: number | null;
 }
 
 class LocationPatchDto {
@@ -82,6 +85,8 @@ class LocationPatchDto {
   @IsOptional() @IsString() @MaxLength(40) sceneKey?: string | null;
   @IsOptional() @IsInt() @Min(1) @Max(20) capacity?: number | null;
   @IsOptional() @IsBoolean() active?: boolean;
+  /** Días entre limpiezas; `null` = el del centro. */
+  @IsOptional() @IsInt() @Min(1) @Max(365) cleaningIntervalDays?: number | null;
 }
 
 class DeviceDto {
@@ -97,6 +102,7 @@ export class CentersController {
     private readonly audit: AuditService,
     private readonly realtime: RealtimeService,
     private readonly media: MediaService,
+    private readonly cleaning: CleaningService,
   ) {}
 
   private toDto(c: {
@@ -232,6 +238,7 @@ export class CentersController {
       orderBy: { code: 'asc' },
     });
     const collator = new Intl.Collator('es', { numeric: true });
+    const cleaning = await this.cleaning.summaries(centerId, locs);
     return locs
       .map((l) => ({
         id: l.id,
@@ -241,6 +248,8 @@ export class CentersController {
         sceneKey: l.sceneKey,
         active: l.active,
         dogIds: l.dogLocations.map((d) => d.dogId),
+        cleaningIntervalDays: l.cleaningIntervalDays,
+        cleaning: cleaning.get(l.id) ?? null,
       }))
       .sort((a, b) => collator.compare(a.code, b.code));
   }
@@ -346,5 +355,5 @@ export class CentersController {
   }
 }
 
-@Module({ controllers: [CentersController] })
+@Module({ imports: [CleaningModule], controllers: [CentersController] })
 export class CentersModule {}

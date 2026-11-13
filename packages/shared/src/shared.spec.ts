@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAACB_SETTINGS,
   DEFAULT_CENTER_SETTINGS,
+  cleaningSchedule,
   checkWalkDuration,
   compareDailyPriority,
   csvCell,
@@ -200,5 +201,29 @@ describe('estado de escena', () => {
       'ON_WALK',
     );
     expect(deriveSceneDogState({ ...base, status: 'UNAVAILABLE' })).toBe('UNAVAILABLE');
+  });
+});
+
+describe('limpieza de boxes y dependencias', () => {
+  it('sin registros toca limpiar ya', () => {
+    expect(cleaningSchedule(null, 7, new Date('2026-11-13T10:00:00Z'), TZ)).toEqual({
+      nextDue: null,
+      daysLeft: null,
+      status: 'NEVER',
+    });
+  });
+  it('próxima = día local de la última + intervalo', () => {
+    // 23:30 UTC del 5 = día 6 en Madrid → próxima el 13
+    const last = new Date('2026-11-05T23:30:00Z');
+    expect(cleaningSchedule(last, 7, new Date('2026-11-10T09:00:00Z'), TZ)).toEqual({
+      nextDue: '2026-11-13',
+      daysLeft: 3,
+      status: 'OK',
+    });
+    expect(cleaningSchedule(last, 7, new Date('2026-11-13T09:00:00Z'), TZ).status).toBe('DUE');
+    expect(cleaningSchedule(last, 7, new Date('2026-11-15T09:00:00Z'), TZ)).toMatchObject({
+      daysLeft: -2,
+      status: 'OVERDUE',
+    });
   });
 });

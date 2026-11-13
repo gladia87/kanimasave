@@ -93,6 +93,12 @@ export const routes: Routes = [
         title: 'nav.boxes',
       },
       {
+        path: 'limpieza',
+        loadComponent: () =>
+          import('./features/cleaning/cleaning.component').then((m) => m.CleaningComponent),
+        title: 'nav.cleaning',
+      },
+      {
         path: 'veterinaria',
         loadComponent: () => import('./features/vet/vet.component').then((m) => m.VetComponent),
         title: 'nav.vet',

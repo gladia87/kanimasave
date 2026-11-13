@@ -463,6 +463,43 @@ async function main() {
     await prisma.location.create({
       data: { centerId: center.id, code: 'PATIO', name: 'Patio', type: 'YARD', sceneKey: 'yard' },
     });
+    // Dependencias del recinto que también se limpian (sin representación 3D).
+    const rooms = [];
+    for (const [code, name, days] of [
+      ['OFI', 'Oficina', 7],
+      ['ASE', 'Aseos', 2],
+      ['ALM', 'Almacén', 14],
+      ['VES', 'Vestuario', 3],
+    ] as const)
+      rooms.push(
+        await prisma.location.create({
+          data: { centerId: center.id, code, name, type: 'OTHER', cleaningIntervalDays: days },
+        }),
+      );
+
+    // Histórico de limpiezas: boxes cada ~2 días; unos pocos con la limpieza vencida.
+    const cleanings: { centerId: string; locationId: string; cleanedAt: Date; cleanedById: string; note: string | null }[] = [];
+    for (const [i, box] of boxes.entries()) {
+      const lastDaysAgo = i % 9 === 4 ? 9 : i % 3;
+      for (let k = 0; k < 4; k++)
+        cleanings.push({
+          centerId: center.id,
+          locationId: box.id,
+          cleanedAt: new Date(now.getTime() - (lastDaysAgo + k * 2) * 86_400_000 - (i % 5) * 3_600_000),
+          cleanedById: uploader.id,
+          note: k === 0 && i % 7 === 0 ? 'Desinfección completa' : null,
+        });
+    }
+    for (const [i, room] of [vetLoc, ...rooms].entries())
+      for (let k = 0; k < 3; k++)
+        cleanings.push({
+          centerId: center.id,
+          locationId: room.id,
+          cleanedAt: new Date(now.getTime() - (i === 2 ? 4 : 1 + k * 3) * 86_400_000 - k * 86_400_000),
+          cleanedById: uploader.id,
+          note: null,
+        });
+    await prisma.locationCleaning.createMany({ data: cleanings });
 
     console.log(`→ ${center.name}: 100 perros + retratos…`);
     const dogs: Awaited<ReturnType<typeof prisma.dog.create>>[] = [];

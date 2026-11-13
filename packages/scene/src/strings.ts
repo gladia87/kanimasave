@@ -17,6 +17,8 @@ export interface SceneStrings {
   /** `{code}`, `{count}` */
   boxWithDogs: string;
   boxDemo: string;
+  /** `{code}` — marcador de limpieza vencida. */
+  cleaningDue: string;
   vet: string;
   dining: string;
   entrance: string;
@@ -47,6 +49,7 @@ export const SCENE_STRINGS_ES: SceneStrings = {
   walkAria: 'Paseo de {names} con {walker}, {mins} minutos',
   boxWithDogs: 'Box {code} · {count} {count|perro|perros}',
   boxDemo: 'Box demo (sin asignar)',
+  cleaningDue: 'Limpieza pendiente · Box {code}',
   vet: 'Veterinaria',
   dining: 'Comedor',
   entrance: 'Acceso',

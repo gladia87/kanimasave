@@ -8,6 +8,7 @@ import { AuditModule } from './audit/audit.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { CentersModule } from './centers/centers.module.js';
+import { CleaningModule } from './locations/cleaning.module.js';
 import { EnvelopeInterceptor, ErrorFilter } from './common/http.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DevModule } from './dev/dev.module.js';
@@ -40,6 +41,7 @@ const schedulerEnabled = process.env['DISABLE_SCHEDULER'] !== 'true';
     AlertsModule,
     TrackingModule,
     CentersModule,
+    CleaningModule,
     DogsModule,
     WalksModule,
     FeedingModule,

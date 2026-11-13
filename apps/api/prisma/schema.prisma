@@ -176,6 +176,7 @@ model Center {
   memberships          Membership[]
   dogs                 Dog[]
   locations            Location[]
+  cleanings            LocationCleaning[]
   walkGroups           WalkGroup[]
   incidents            Incident[]
   vetNotices           VetNotice[]
@@ -332,23 +333,43 @@ model Dog {
 }
 
 model Location {
-  id        String       @id @default(uuid()) @db.Uuid
-  centerId  String       @db.Uuid
-  center    Center       @relation(fields: [centerId], references: [id])
-  code      String
-  name      String
-  type      LocationType
-  sceneKey  String?
-  position  Json?
-  capacity  Int?
-  active    Boolean      @default(true)
-  version   Int          @default(1)
-  createdAt DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  id                   String       @id @default(uuid()) @db.Uuid
+  centerId             String       @db.Uuid
+  center               Center       @relation(fields: [centerId], references: [id])
+  code                 String
+  name                 String
+  type                 LocationType
+  sceneKey             String?
+  position             Json?
+  capacity             Int?
+  /// Días entre limpiezas; `null` = el del centro (`settings.cleaningIntervalDays`).
+  cleaningIntervalDays Int?
+  active               Boolean      @default(true)
+  version              Int          @default(1)
+  createdAt            DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime     @updatedAt @db.Timestamptz(3)
 
   dogLocations DogLocation[]
+  cleanings    LocationCleaning[]
 
   @@unique([centerId, code])
+}
+
+/// Registro de limpieza de un box o dependencia (histórico; la próxima fecha se calcula con el intervalo).
+model LocationCleaning {
+  id          String       @id @default(uuid()) @db.Uuid
+  centerId    String       @db.Uuid
+  center      Center       @relation(fields: [centerId], references: [id])
+  locationId  String       @db.Uuid
+  location    Location     @relation(fields: [locationId], references: [id])
+  cleanedAt   DateTime     @db.Timestamptz(3)
+  cleanedById String?      @db.Uuid
+  note        String?
+  source      ActionSource @default(WEB)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([locationId, cleanedAt])
+  @@index([centerId, cleanedAt])
 }
 
 model DogLocation {
@@ -675,47 +696,47 @@ model InventoryMovement {
 }
 
 model Alert {
-  id           String     @id @default(uuid()) @db.Uuid
-  centerId     String     @db.Uuid
-  center       Center     @relation(fields: [centerId], references: [id])
-  kind         AlertKind
-  severity     Severity
-  title        String
-  description  String?
-  entityType   String
-  entityId     String
-  dogId        String?    @db.Uuid
-  sceneKey     String?
+  id             String        @id @default(uuid()) @db.Uuid
+  centerId       String        @db.Uuid
+  center         Center        @relation(fields: [centerId], references: [id])
+  kind           AlertKind
+  severity       Severity
+  title          String
+  description    String?
+  entityType     String
+  entityId       String
+  dogId          String?       @db.Uuid
+  sceneKey       String?
   /// Clave de deduplicación: única entre alertas no resueltas (índice parcial SQL).
-  dedupeKey    String?
-  state        AlertState @default(OPEN)
-  assignedToId String?    @db.Uuid
-  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
-  resolvedAt   DateTime?  @db.Timestamptz(3)
-  resolvedById String?    @db.Uuid
+  dedupeKey      String?
+  state          AlertState    @default(OPEN)
+  assignedToId   String?       @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  resolvedAt     DateTime?     @db.Timestamptz(3)
+  resolvedById   String?       @db.Uuid
   /// Nota escrita al marcar la alerta como resuelta (quién la resolvió: `resolvedById`).
   resolutionNote String?
-  trackingTask TrackingTask?
+  trackingTask   TrackingTask?
 
   @@index([centerId, state])
 }
 
 /// Tarea del tablero «Seguimientos»: una por alerta, creada con «Hacer seguimiento».
 model TrackingTask {
-  id           String        @id @default(uuid()) @db.Uuid
-  centerId     String        @db.Uuid
-  center       Center        @relation(fields: [centerId], references: [id])
-  alertId      String        @unique @db.Uuid
-  alert        Alert         @relation(fields: [alertId], references: [id], onDelete: Cascade)
-  stage        TrackingStage @default(TODO)
+  id           String         @id @default(uuid()) @db.Uuid
+  centerId     String         @db.Uuid
+  center       Center         @relation(fields: [centerId], references: [id])
+  alertId      String         @unique @db.Uuid
+  alert        Alert          @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  stage        TrackingStage  @default(TODO)
   /// Orden dentro de la columna (ascendente).
-  position     Float         @default(0)
-  assignedToId String?       @db.Uuid
-  createdById  String        @db.Uuid
-  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
-  completedAt  DateTime?     @db.Timestamptz(3)
+  position     Float          @default(0)
+  assignedToId String?        @db.Uuid
+  createdById  String         @db.Uuid
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  completedAt  DateTime?      @db.Timestamptz(3)
   notes        TrackingNote[]
 
   @@index([centerId, stage])

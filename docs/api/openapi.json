@@ -1064,6 +1064,83 @@
         ]
       }
     },
+    "/api/v1/locations/{id}/cleanings": {
+      "get": {
+        "operationId": "CleaningController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cleaning"
+        ]
+      },
+      "post": {
+        "operationId": "CleaningController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleanings/{id}": {
+      "delete": {
+        "operationId": "CleaningController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Cleaning"
+        ]
+      }
+    },
     "/api/v1/centers/{centerId}/dogs": {
       "get": {
         "operationId": "DogsController_list",
@@ -3075,6 +3152,10 @@
         "properties": {}
       },
       "DeviceDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CleaningDto": {
         "type": "object",
         "properties": {}
       },

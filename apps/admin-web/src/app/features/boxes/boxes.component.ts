@@ -16,11 +16,12 @@ import { Session } from '../../core/session.service';
 import { SceneCanvasComponent } from '../../shared/scene/scene-canvas.component';
 import { interiorRoute } from '../../shared/scene/interior-route';
 import { SelectionCardComponent } from '../../shared/scene/selection-card.component';
+import { CleaningPanelComponent } from '../../shared/cleaning/cleaning-panel.component';
 
-/** Boxes (§7.3.6): ocupación, cambios de ubicación y ubicación 3D. */
+/** Boxes (§7.3.6): ocupación, cambios de ubicación, limpieza y ubicación 3D. */
 @Component({
   selector: 'cnp-boxes',
-  imports: [SceneCanvasComponent, SelectionCardComponent, TPipe],
+  imports: [SceneCanvasComponent, SelectionCardComponent, CleaningPanelComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_380px]">
@@ -55,7 +56,7 @@ import { SelectionCardComponent } from '../../shared/scene/selection-card.compon
               [style.width.%]="boxes().length ? (occupied() / boxes().length) * 100 : 0"
             ></span>
           </div>
-          <div class="mt-3 grid grid-cols-3 gap-2">
+          <div class="mt-3 grid grid-cols-4 gap-2">
             <div class="cnp-stat border-emerald-500/40 bg-emerald-500/10">
               <i class="ki-filled ki-check-circle text-emerald-400"></i
               ><b class="text-lg">{{ boxes().length - occupied() }}</b
@@ -71,6 +72,11 @@ import { SelectionCardComponent } from '../../shared/scene/selection-card.compon
               ><b class="text-lg">{{ alertBoxes() }}</b
               ><span class="text-xs">{{ 'boxes.incident' | t }}</span>
             </div>
+            <div class="cnp-stat border-teal-500/40 bg-teal-500/10" data-testid="boxes-to-clean">
+              <i class="ki-filled ki-brush text-teal-300"></i
+              ><b class="text-lg">{{ dirtyBoxes() }}</b
+              ><span class="text-xs">{{ 'boxes.toClean' | t }}</span>
+            </div>
           </div>
         </div>
         <div class="kt-card p-4">
@@ -85,6 +91,11 @@ import { SelectionCardComponent } from '../../shared/scene/selection-card.compon
             <p class="text-sm text-muted-foreground">{{ 'boxes.selectHint' | t }}</p>
           }
         </div>
+        @if (selectedBoxId(); as id) {
+          <div class="kt-card p-4">
+            <cnp-cleaning-panel [locationId]="id" (changed)="reload()" />
+          </div>
+        }
         <div class="kt-card">
           <div class="kt-card-header min-h-12">
             <h2 class="kt-card-title text-sm">{{ 'boxes.list' | t }}</h2>
@@ -93,14 +104,27 @@ import { SelectionCardComponent } from '../../shared/scene/selection-card.compon
             @for (b of boxes(); track b.id) {
               <button
                 type="button"
-                class="rounded-lg border p-2 text-center text-xs"
+                class="relative rounded-lg border p-2 text-center text-xs"
                 (click)="selectBox(b)"
+                [attr.aria-label]="
+                  b.cleaning?.status === 'OVERDUE'
+                    ? ('common.boxN' | t: { code: b.code }) + ' · ' + ('cleaning.overdue' | t)
+                    : null
+                "
                 [class]="
                   b.dogIds.length
                     ? 'border-cyan-500/40 bg-cyan-500/5'
                     : 'border-emerald-500/40 bg-emerald-500/5'
                 "
               >
+                @if (b.cleaning?.status === 'OVERDUE') {
+                  <span
+                    class="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-teal-400 bg-teal-950 text-teal-300"
+                    [title]="'cleaning.overdue' | t"
+                    data-testid="box-cleaning-due"
+                    ><i class="ki-filled ki-brush text-[11px]"></i
+                  ></span>
+                }
                 <div class="font-bold">{{ b.code }}</div>
                 <div>{{ b.dogIds.length ? b.dogIds.length + ' 🐕' : ('plan.free' | t) }}</div>
               </button>
@@ -121,6 +145,14 @@ export class BoxesComponent {
   readonly focus = signal<{ kind: 'dog' | 'location'; id: string } | null>(null);
 
   readonly occupied = computed(() => this.boxes().filter((b) => b.dogIds.length > 0).length);
+  readonly dirtyBoxes = computed(
+    () => this.boxes().filter((b) => b.cleaning?.status === 'OVERDUE').length,
+  );
+  /** Box real seleccionado (los huecos demo de la escena no tienen ubicación). */
+  readonly selectedBoxId = computed(() => {
+    const p = this.pick();
+    return p?.kind === 'location' && p.id && this.boxes().some((b) => b.id === p.id) ? p.id : null;
+  });
   readonly alertBoxes = computed(() => {
     const keys = new Set(
       this.store
@@ -142,13 +174,18 @@ export class BoxesComponent {
 
   constructor() {
     effect(() => {
-      const c = this.session.centerId();
+      this.session.centerId();
       this.store.revision();
-      if (c)
-        void this.api
-          .get<LocationDto[]>(`/centers/${c}/locations`)
-          .then((l) => this.boxes.set(l.filter((x) => x.type === 'BOX')));
+      this.reload();
     });
+  }
+
+  reload(): void {
+    const c = this.session.centerId();
+    if (c)
+      void this.api
+        .get<LocationDto[]>(`/centers/${c}/locations`)
+        .then((l) => this.boxes.set(l.filter((x) => x.type === 'BOX')));
   }
 
   /** Un perro abre su ficha; un edificio, su vista de interior; el resto, la tarjeta rápida. */

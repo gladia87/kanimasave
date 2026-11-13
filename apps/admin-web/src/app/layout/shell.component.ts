@@ -47,6 +47,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
       { path: '/boxes', label: 'nav.boxes', icon: 'ki-home-2' },
       { path: '/veterinaria', label: 'nav.vet', icon: 'ki-pulse' },
       { path: '/comedor', label: 'nav.dining', icon: 'ki-coffee' },
+      { path: '/limpieza', label: 'nav.cleaning', icon: 'ki-brush' },
       {
         path: '/alertas',
         label: 'nav.alerts',

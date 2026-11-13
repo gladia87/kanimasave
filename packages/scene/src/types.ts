@@ -81,6 +81,8 @@ export interface SceneLocationInput {
   name: string;
   type: 'BOX' | 'VET' | 'DINING' | 'YARD' | 'OTHER';
   sceneKey: string | null;
+  /** Limpieza vencida sin registrar: marcador con escoba sobre el box. */
+  needsCleaning?: boolean;
 }
 
 export interface SceneDogInput {

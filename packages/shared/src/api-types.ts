@@ -2,7 +2,7 @@
  * Contratos públicos de la API v1 (transporte JSON, fechas ISO 8601 UTC).
  * Nunca exponer tipos de Prisma al frontend: estos DTOs son la frontera.
  */
-import type { CenterSettings, WalkAgeColor } from './center-settings.js';
+import type { CleaningStatus, CenterSettings, WalkAgeColor } from './center-settings.js';
 import type {
   AlertKind,
   AlertState,
@@ -95,6 +95,37 @@ export interface LocationDto {
   sceneKey: string | null;
   active: boolean;
   dogIds: string[];
+  /** Estado de limpieza (boxes y dependencias). */
+  cleaning?: CleaningSummaryDto | null;
+  /** Días entre limpiezas propios; `null` = el del centro. */
+  cleaningIntervalDays?: number | null;
+}
+
+export interface CleaningSummaryDto {
+  /** Intervalo propio de la ubicación; `null` = usa el del centro. */
+  intervalDays: number | null;
+  /** Intervalo aplicado (propio o del centro). */
+  effectiveIntervalDays: number;
+  lastCleanedAt: string | null;
+  nextDue: string | null;
+  daysLeft: number | null;
+  status: CleaningStatus;
+}
+
+export interface CleaningRecordDto {
+  id: string;
+  cleanedAt: string;
+  cleanedBy: { id: string; displayName: string } | null;
+  note: string | null;
+}
+
+export interface CleaningDetailDto {
+  locationId: string;
+  code: string;
+  name: string;
+  type: LocationType;
+  summary: CleaningSummaryDto;
+  records: CleaningRecordDto[];
 }
 
 export interface WalkAgeDto {
@@ -535,7 +566,15 @@ export interface DashboardSummaryDto {
 export interface SceneSnapshotDto {
   centerId: string;
   generatedAt: string;
-  locations: { id: string; code: string; name: string; type: LocationType; sceneKey: string | null }[];
+  locations: {
+    id: string;
+    code: string;
+    name: string;
+    type: LocationType;
+    sceneKey: string | null;
+    /** Fecha de limpieza pasada sin registrar limpieza. */
+    needsCleaning: boolean;
+  }[];
   dogs: {
     id: string;
     name: string;

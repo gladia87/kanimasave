@@ -17,7 +17,7 @@ describe('adaptador de escena', () => {
     const data = toSceneData({
       centerId: 'c',
       generatedAt: '',
-      locations: [{ id: 'l1', code: 'B01', name: 'Box 1', type: 'BOX', sceneKey: 'k1-01' }],
+      locations: [{ id: 'l1', code: 'B01', name: 'Box 1', type: 'BOX', sceneKey: 'k1-01', needsCleaning: false }],
       dogs: [
         {
           id: 'd1',
