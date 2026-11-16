@@ -61,6 +61,8 @@ services:
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-60}
+      # Botón «Reiniciar datos de prueba» (solo ADMIN, borra TODO). Poner 'false' con datos reales.
+      DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-true}
       S3_ENDPOINT: minio
       S3_PORT: 9000
       S3_USE_SSL: 'false'

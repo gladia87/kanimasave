@@ -318,12 +318,13 @@ export const ca: Record<AppKey, string> = {
   'dev.reset': 'Reinicia les dades de prova',
   'dev.resetTitle': 'Reiniciar les dades de prova',
   'dev.resetWarning':
-    'Només desenvolupament. S’esborren TOTES les dades (gossos, passejos, alertes, usuaris…).',
+    'S’esborren TOTES les dades d’aquest entorn (gossos, passejos, alertes, usuaris…) i no es poden recuperar.',
   'dev.resetBody':
     'Es torna a carregar la demo simulant un dia normal: gossos passejats els últims dies i només alguna incidència. Continuaràs connectat amb el mateix usuari.',
   'dev.resetConfirm': 'Reinicia ara',
   'dev.resetting': 'Reiniciant les dades de prova…',
   'dev.resettingHint': 'Sol trigar al voltant d’un minut. No tanquis la pestanya.',
+  'dev.resetTimeout': 'El reinici està trigant massa. Recarrega la pàgina d’aquí a uns minuts.',
   'drawer.dogTitle': 'Fitxa del gos',
   'drawer.openFull': 'Obre la pàgina completa',
   'detail.resolvedBy': 'Resolta per {name}',

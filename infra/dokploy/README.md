@@ -97,7 +97,7 @@ server {
 ## 3. Release
 
 1. CI construye y publica `kanimasave-api`, `kanimasave-admin-web`, `kanimasave-field-pwa` con etiquetas `sha-<commit>` y `main`.
-2. **Migraciones**: el servicio `migrate` del compose ejecuta `prisma migrate deploy` en cada despliegue y la API no arranca hasta que termina bien. Nunca `prisma migrate dev` ni seeds de demo en producción (el seed se niega con `NODE_ENV=production`).
+2. **Migraciones**: el servicio `migrate` del compose ejecuta `prisma migrate deploy` en cada despliegue y la API no arranca hasta que termina bien. Nunca `prisma migrate dev` ni seeds de demo en producción (el seed se niega con `NODE_ENV=production`). Excepción explícita: el botón de administración «Reiniciar datos de prueba» relanza el seed demo en segundo plano y **borra todos los datos**; está activo por defecto y se apaga con `DEMO_RESET_ENABLED=false` (hacerlo en cuanto haya datos reales).
 3. **Staging** (`develop.gladiatech.com`, proyecto KanimaSave → entorno `staging`) usa `compose.server-build.yaml`: Dokploy clona `main` con una deploy key de solo lectura y compila en el servidor. Un webhook del repo (push a `main`) dispara el redespliegue automático. **Producción** usa `compose.yaml` con `TAG=sha-<commit>` de las imágenes del CI (requiere registro `ghcr.io` con token `read:packages` en Dokploy) y se despliega a mano.
 4. Smoke tests: `GET https://api.<dominio>/api/v1/health/ready` → `200 {status:"ready"}`; login de prueba en staging.
 5. Rollback: volver al `TAG` anterior. Las migraciones deben ser compatibles hacia atrás durante una versión (expand → migrate → contract).

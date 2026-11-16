@@ -2,8 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
-  isDevMode,
   signal,
   type OnDestroy,
   afterNextRender,
@@ -18,7 +18,7 @@ import { KTThemeSwitch } from '@keenthemes/ktui';
 import { initKt } from '../core/ktui';
 import { Realtime } from '../core/realtime.service';
 import { Session } from '../core/session.service';
-import { Api } from '../core/api.service';
+import { Api, ApiError } from '../core/api.service';
 import { toast } from '../core/ktui';
 import { AvatarComponent, ModalComponent } from '../shared/ui/ui';
 import { WalkDialogsComponent } from '../shared/walks/walk-dialogs.component';
@@ -161,7 +161,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
             }
           }
           @if (canDevReset()) {
-            <!-- SOLO DESARROLLO: no se muestra en el build de producción -->
+            <!-- Solo ADMIN y si la API tiene el reinicio demo habilitado (también en producción) -->
             <div class="kt-menu-item mt-auto pt-4" role="listitem">
               <button
                 type="button"
@@ -176,7 +176,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
                   'dev.reset' | t
                 }}</span>
                 <span class="ms-auto kt-badge kt-badge-sm kt-badge-warning kt-badge-outline"
-                  >DEV</span
+                  >DEMO</span
                 >
               </button>
             </div>
@@ -434,10 +434,13 @@ export class ShellComponent implements OnDestroy {
   readonly locales = LOCALES;
   readonly mobileNav = signal(false);
   private readonly api = inject(Api);
-  /** Reinicio de datos demo: solo en `ng serve` (modo desarrollo) y para administración. */
-  readonly canDevReset = computed(
-    () => isDevMode() && this.session.memberships().some((m) => m.roles.includes('ADMIN')),
+  /** Reinicio de datos demo: para administración y si la API lo tiene habilitado (DEMO_RESET_ENABLED). */
+  private readonly isAdmin = computed(() =>
+    this.session.memberships().some((m) => m.roles.includes('ADMIN')),
   );
+  private readonly devResetEnabled = signal(false);
+  private devResetChecked = false;
+  readonly canDevReset = computed(() => this.isAdmin() && this.devResetEnabled());
   readonly devResetOpen = signal(false);
   readonly devResetting = signal(false);
   private readonly now = signal(new Date());
@@ -457,6 +460,14 @@ export class ShellComponent implements OnDestroy {
 
   constructor() {
     afterNextRender(() => initKt());
+    effect(() => {
+      if (!this.isAdmin() || this.devResetChecked) return;
+      this.devResetChecked = true;
+      this.api
+        .get<{ enabled: boolean }>('/dev/reset')
+        .then((r) => this.devResetEnabled.set(r.enabled))
+        .catch(() => (this.devResetChecked = false));
+    });
   }
 
   time(d: Date): string {
@@ -478,16 +489,33 @@ export class ShellComponent implements OnDestroy {
   }
 
   /**
-   * Borra los datos y recarga la demo (día normal con alguna incidencia). La API responde con una
-   * sesión nueva del mismo usuario y el id nuevo del centro activo; luego se recarga la app.
+   * Borra los datos y recarga la demo (día normal con alguna incidencia). La API lanza el seed en
+   * segundo plano y devuelve un ticket; se consulta hasta que termina y entonces la API entrega una
+   * sesión nueva del mismo usuario y el id nuevo del centro activo. Luego se recarga la app.
    */
   async devReset(): Promise<void> {
     this.devResetOpen.set(false);
     this.devResetting.set(true);
     try {
-      const r = await this.api.post<{ centerId: string | null }>('/dev/reset', {
+      const { ticket } = await this.api.post<{ ticket: string }>('/dev/reset', {
         centerId: this.session.centerId() ?? undefined,
       });
+      const deadline = Date.now() + 10 * 60_000;
+      let r: { status: 'running' | 'done'; centerId?: string | null };
+      do {
+        await new Promise((ok) => setTimeout(ok, 3000));
+        try {
+          r = await this.api.post('/dev/reset/claim', { ticket });
+        } catch (e) {
+          // Cortes de red puntuales (p. ej. el proxy) no deben abortar: se reintenta.
+          if (e instanceof ApiError && e.status === 0 && Date.now() < deadline) {
+            r = { status: 'running' };
+            continue;
+          }
+          throw e;
+        }
+      } while (r.status === 'running' && Date.now() < deadline);
+      if (r.status !== 'done') throw new Error(this.i18n.t('dev.resetTimeout'));
       if (r.centerId) this.session.selectCenter(r.centerId);
       window.location.assign('/');
     } catch (e) {

@@ -11,7 +11,10 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @kanimasave/shared build && pnpm --filter api build
-RUN pnpm --filter api deploy --prod --legacy /out && cp -r apps/api/dist /out/dist && cp -r apps/api/prisma /out/prisma && cp apps/api/prisma.config.ts /out/
+RUN pnpm --filter api deploy --prod --legacy /out && cp -r apps/api/dist /out/dist && cp -r apps/api/prisma /out/prisma && cp apps/api/prisma.config.ts /out/ \
+ && mkdir -p /out/src && cp -r apps/api/src/generated /out/src/generated
+# prisma/seed.ts + src/generated (fuente TS del cliente) y tsx (dependencia de producción) permiten el
+# botón «Reiniciar datos de prueba» de administración (DEMO_RESET_ENABLED, ver src/dev/dev.module.ts).
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production API_PORT=3100

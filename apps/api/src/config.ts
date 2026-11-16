@@ -36,6 +36,8 @@ export const config = {
     publicUrl: process.env['S3_PUBLIC_URL'] ?? 'http://localhost:9010',
   },
   media: { maxBytes: Number(process.env['MEDIA_MAX_BYTES'] ?? 10 * 1024 * 1024) },
+  /** Botón «Reiniciar datos de prueba» (solo ADMIN). Activo salvo `DEMO_RESET_ENABLED=false`. */
+  demoResetEnabled: process.env['DEMO_RESET_ENABLED'] !== 'false',
 };
 
 export const isProd = config.env === 'production';

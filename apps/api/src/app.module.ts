@@ -12,7 +12,6 @@ import { CleaningModule } from './locations/cleaning.module.js';
 import { EnvelopeInterceptor, ErrorFilter } from './common/http.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DevModule } from './dev/dev.module.js';
-import { isProd } from './config.js';
 import { DogsModule } from './dogs/dogs.module.js';
 import { CareModule } from './care/care.module.js';
 import { FeedingModule } from './feeding/feeding.module.js';
@@ -51,8 +50,8 @@ const schedulerEnabled = process.env['DISABLE_SCHEDULER'] !== 'true';
     DashboardModule,
     SyncModule,
     HealthModule,
-    // Herramientas de desarrollo (reinicio de datos demo): nunca se registran en producción.
-    ...(isProd ? [] : [DevModule]),
+    // Reinicio de datos demo para ADMIN (también en producción; `DEMO_RESET_ENABLED=false` lo apaga).
+    DevModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

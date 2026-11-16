@@ -318,12 +318,13 @@ export const es = {
   'dev.reset': 'Reiniciar datos de prueba',
   'dev.resetTitle': 'Reiniciar datos de prueba',
   'dev.resetWarning':
-    'Solo desarrollo. Se borran TODOS los datos (perros, paseos, alertas, usuarios…).',
+    'Se borran TODOS los datos de este entorno (perros, paseos, alertas, usuarios…) y no se pueden recuperar.',
   'dev.resetBody':
     'Se vuelve a cargar la demo simulando un día normal: perros paseados en los últimos días y solo alguna incidencia. Seguirás conectado con el mismo usuario.',
   'dev.resetConfirm': 'Reiniciar ahora',
   'dev.resetting': 'Reiniciando datos de prueba…',
   'dev.resettingHint': 'Suele tardar alrededor de un minuto. No cierres la pestaña.',
+  'dev.resetTimeout': 'El reinicio está tardando demasiado. Recarga la página en unos minutos.',
   'drawer.dogTitle': 'Ficha del perro',
   'drawer.openFull': 'Abrir página completa',
   'detail.resolvedBy': 'Resuelta por {name}',
