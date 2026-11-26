@@ -35,7 +35,11 @@ export const config = {
     region: process.env['S3_REGION'] ?? 'us-east-1',
     publicUrl: process.env['S3_PUBLIC_URL'] ?? 'http://localhost:9010',
   },
-  media: { maxBytes: Number(process.env['MEDIA_MAX_BYTES'] ?? 10 * 1024 * 1024) },
+  media: {
+    maxBytes: Number(process.env['MEDIA_MAX_BYTES'] ?? 10 * 1024 * 1024),
+    /** Vídeos de evidencia de incidencias (se guardan tal cual en MinIO, sin transcodificar). */
+    maxVideoBytes: Number(process.env['MEDIA_MAX_VIDEO_BYTES'] ?? 200 * 1024 * 1024),
+  },
   /** Botón «Reiniciar datos de prueba» (solo ADMIN). Activo salvo `DEMO_RESET_ENABLED=false`. */
   demoResetEnabled: process.env['DEMO_RESET_ENABLED'] !== 'false',
 };

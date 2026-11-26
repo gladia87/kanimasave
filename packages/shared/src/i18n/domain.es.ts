@@ -91,6 +91,7 @@ export const domainEs = {
   'incidentType.Pelea': 'Pelea',
   'incidentType.Mordedura': 'Mordedura',
   'incidentType.Material': 'Material',
+  'incidentType.Instalaciones': 'Instalaciones',
   'incidentType.Otro': 'Otro',
 
   // Restricciones
@@ -151,6 +152,13 @@ export const domainEs = {
   'error.WALK_CONFIRMATION_REQUIRED': 'Hay avisos que requieren confirmación explícita.',
   'error.DOG_ALREADY_ON_WALK': 'Uno o más perros ya están en un paseo activo.',
   'error.WALK_ALREADY_CLOSED': 'Este paseo ya está cerrado.',
+  'error.MEDIA_TYPE_NOT_ALLOWED': 'Formato no permitido (JPEG, PNG o WebP).',
+  'error.MEDIA_TOO_LARGE': 'El archivo es demasiado grande.',
+  'error.MEDIA_INVALID_IMAGE': 'El archivo no es una imagen válida.',
+  'error.MEDIA_NOT_UPLOADED': 'No se encontró el archivo subido.',
+  'error.EVIDENCE_LIMIT': 'Se ha alcanzado el máximo de evidencias para esta incidencia.',
+  'error.EVIDENCE_VIDEO_LIMIT': 'Se ha alcanzado el máximo de vídeos para esta incidencia.',
+  'error.MEDIA_INVALID_VIDEO': 'El archivo no es un vídeo válido (MP4, MOV o WebM).',
   'error.VERSION_CONFLICT': 'Los datos han cambiado desde que los abrió. Recargue.',
   'error.IDEMPOTENCY_KEY_REUSED': 'Operación duplicada con contenido distinto.',
   'error.DEVICE_NOT_AUTHORIZED': 'Dispositivo no autorizado o revocado.',

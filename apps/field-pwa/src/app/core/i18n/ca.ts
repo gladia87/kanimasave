@@ -39,8 +39,10 @@ export const ca: Record<AppKey, string> = {
   'header.logout': 'Tanca la sessió',
   'tabs.list': 'Llista del dia',
   'tabs.active': 'Els meus passejos',
+  'tabs.activeBadge': '{n} passeig(s) en curs',
   'tabs.map': 'Recinte',
   'tabs.sync': 'Sincronització',
+  'tabs.incidents': 'Incidències',
 
   // Llista del dia
   'list.searchPlaceholder': 'Nom, codi o box',
@@ -83,14 +85,6 @@ export const ca: Record<AppKey, string> = {
   'active.vetPending': 'Avís veterinari pendent: porteu {name} a la consulta.',
   'active.finishWalk': 'Finalitza el passeig',
   'active.finished': 'Passeig finalitzat',
-  'active.incidentTitle': 'Registrar incidència',
-  'active.dog': 'Gos',
-  'active.general': 'General',
-  'active.type': 'Tipus',
-  'active.severity': 'Gravetat',
-  'active.describe': 'Descriviu el que heu observat',
-  'active.register': 'Registra',
-  'active.incidentSaved': 'Incidència registrada',
 
   // Recinte
   'map.plan': 'Plànol 2D',
@@ -99,6 +93,51 @@ export const ca: Record<AppKey, string> = {
   'map.region': 'Plànol 2D de boxes',
   'map.free': 'Lliure',
   'map.yard': 'Pati',
+
+  // Alta d'incidència (formulari compartit)
+  'incident.newTitle': 'Nova incidència',
+  'incident.walk': 'Passeig en curs',
+  'incident.noWalk': 'Sense passeig associat',
+  'incident.dog': 'Gos',
+  'incident.general': 'General (sense gos)',
+  'incident.type': 'Tipus',
+  'incident.severity': 'Gravetat',
+  'incident.describe': 'Descriviu el que heu observat',
+  'incident.evidence': 'Evidències ({count}/{max})',
+  'incident.takePhoto': 'Fes una foto',
+  'incident.gallery': 'Galeria',
+  'incident.recordVideo': 'Grava un vídeo',
+  'incident.videoAlt': 'Vídeo d’evidència {n}',
+  'incident.videoTooLarge': 'El vídeo supera {mb} MB: graveu-ne un clip més curt.',
+  'incident.videoLimit': 'Màxim {videos} vídeos per incidència.',
+  'incident.photoAlt': 'Evidència {n}',
+  'incident.removePhoto': 'Treu l’evidència {n}',
+  'incident.evidenceHint':
+    'Les fotos i els vídeos es desen a la tauleta i s’envien en sincronitzar. Les fotos es desen sense ubicació.',
+  'incident.evidenceLimit': 'Màxim {max} evidències per incidència.',
+  'incident.evidenceInvalid': 'Format no admès: fotos JPEG, PNG o WebP; vídeos MP4, MOV o WebM.',
+  'incident.register': 'Registra la incidència',
+  'incident.saved': 'Incidència registrada',
+
+  // Incidències
+  'incidents.new': 'Nova incidència',
+  'incidents.walkInProgress': 'Passeig en curs',
+  'incidents.attachToWalk': 'Incidència en aquest passeig',
+  'incidents.pendingTitle': 'Pendents d’enviar ({count})',
+  'incidents.listTitle': 'Incidències registrades ({count})',
+  'incidents.refresh': 'Actualitza',
+  'incidents.offlineCopy': 'Sense connexió: còpia baixada el {date}.',
+  'incidents.linkedWalk': 'en passeig',
+  'incidents.photos': '{count} {count|evidència|evidències}',
+  'incidents.photosPending': '{count} {count|pendent|pendents} de pujar',
+  'incidents.empty': 'No hi ha incidències registrades.',
+  'incidents.reportedBy': 'Notificada per {name}',
+  'incidents.evidenceTitle': 'Evidències',
+  'incidents.evidenceOffline': 'Connecteu-vos per veure les fotos i els vídeos ja pujats.',
+  'incidents.noEvidence': 'Sense evidències adjuntes.',
+  'incidents.close': 'Tanca',
+  'incidents.saveEvidence': 'Desa {count} {count|evidència|evidències}',
+  'incidents.evidenceSaved': 'Evidències desades: es pujaran en sincronitzar.',
 
   // Sincronització
   'sync.online': 'Connectat al servidor',
@@ -123,6 +162,10 @@ export const ca: Record<AppKey, string> = {
   'sync.storage': 'Emmagatzematge persistent',
   'sync.granted': 'Concedit',
   'sync.notGranted': 'No garantit',
+  'sync.evidenceTitle': 'Evidències d’incidències pendents ({count})',
+  'sync.evidence': 'Evidència d’incidència (foto o vídeo)',
+  'sync.evidenceReady': 'a punt per pujar',
+  'sync.evidenceWaiting': 'espera que s’enviï la incidència',
   'sync.clearWarning':
     'Avís: si s’esborren les dades del navegador, es perdrien les operacions pendents. Sincronitzeu abans de netejar la tauleta.',
 

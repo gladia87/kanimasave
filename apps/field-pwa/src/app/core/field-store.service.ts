@@ -3,13 +3,21 @@ import {
   evaluateWalkStart,
   sortDailyBoard,
   type FieldCatalogDto,
+  type IncidentDto,
   type PolicyDecision,
   type Relieved,
   type Role,
   type Severity,
 } from '@kanimasave/shared';
 import { ApiError, api, uuid } from './api';
-import { db, nextSeq, type LocalDog, type LocalWalk, type PendingOp } from './db';
+import {
+  db,
+  nextSeq,
+  type LocalDog,
+  type LocalEvidence,
+  type LocalWalk,
+  type PendingOp,
+} from './db';
 import { Session } from './session.service';
 
 /**
@@ -24,6 +32,13 @@ export class FieldStore {
   readonly photos = signal<Map<string, string>>(new Map());
   readonly catalogAt = signal<string | null>(null);
   readonly snapshotExpiresAt = signal<string | null>(null);
+  /** Incidencias visibles para la persona (última copia descargada, disponible sin conexión). */
+  readonly incidents = signal<IncidentDto[]>([]);
+  readonly incidentsAt = signal<string | null>(null);
+  /** Evidencias guardadas en la tablet pendientes de subir (de la persona con sesión). */
+  readonly localEvidence = signal<LocalEvidence[]>([]);
+  /** URLs locales (`blob:`) de esas evidencias para previsualizarlas. */
+  readonly evidenceUrls = signal<Map<string, string>>(new Map());
   /** Se incrementa cuando cambia la cola (para que la sincronización arranque). */
   readonly queueChanged = signal(0);
 
@@ -32,6 +47,10 @@ export class FieldStore {
   );
   readonly myActiveWalks = computed(() =>
     this.activeWalks().filter((w) => w.walkerId === this.session.meta()?.userId),
+  );
+  /** Paseos en marcha que se muestran en «Mis paseos» (coordinación ve todos; el resto, los suyos). */
+  readonly visibleActiveWalks = computed(() =>
+    this.session.can('walk.correct') ? this.activeWalks() : this.myActiveWalks(),
   );
   /**
    * Perros en paseo: los de paseos locales + los que el servidor indica con paseo activo de OTRA
@@ -79,6 +98,36 @@ export class FieldStore {
     this.catalogAt.set((cat?.value as string) ?? null);
     const snap = await db.snapshots.get(`${meta.centerId}:${meta.userId}`);
     this.snapshotExpiresAt.set(snap?.expiresAt ?? null);
+    await this.loadIncidentsLocal();
+  }
+
+  /** Incidencias en caché y evidencias pendientes (sin red). */
+  async loadIncidentsLocal(): Promise<void> {
+    const meta = this.session.meta();
+    if (!meta) return;
+    const [cached, ev] = await Promise.all([
+      db.kv.get(`incidents:${meta.centerId}:${meta.userId}`),
+      db.evidence.where('actorId').equals(meta.userId).toArray(),
+    ]);
+    const v = cached?.value as { at: string; items: IncidentDto[] } | undefined;
+    this.incidents.set(v?.items ?? []);
+    this.incidentsAt.set(v?.at ?? null);
+    const mine = ev.filter((e) => e.centerId === meta.centerId);
+    for (const url of this.evidenceUrls().values()) URL.revokeObjectURL(url);
+    this.evidenceUrls.set(new Map(mine.map((e) => [e.id, URL.createObjectURL(e.blob)])));
+    this.localEvidence.set(mine);
+  }
+
+  /** Descarga las incidencias visibles (las propias o asignadas; todas con permiso de gestión). */
+  async refreshIncidents(): Promise<void> {
+    const meta = this.session.meta();
+    if (!meta) return;
+    const items = await api<IncidentDto[]>(`/centers/${meta.centerId}/incidents`);
+    await db.kv.put({
+      key: `incidents:${meta.centerId}:${meta.userId}`,
+      value: { at: new Date().toISOString(), items },
+    });
+    await this.loadIncidentsLocal();
   }
 
   /** Descarga el catálogo mínimo del centro (perros, boxes, reglas y permisos necesarios). */
@@ -274,20 +323,57 @@ export class FieldStore {
     this.queueChanged.update((n) => n + 1);
   }
 
+  /**
+   * Alta de incidencia offline-first: operación en cola y evidencias en la MISMA transacción.
+   * Las fotos se suben cuando el servidor confirma la incidencia (ver `SyncEngine`).
+   */
   async reportIncident(input: {
     walkId?: string;
     dogId?: string;
     type: string;
     severity: Severity;
     description: string;
+    evidence?: Blob[];
   }): Promise<void> {
-    const startOp = input.walkId
+    const { evidence = [], ...payload } = input;
+    const startOp = payload.walkId
       ? await db.pendingOps
-          .filter((o) => o.opType === 'WALK_START' && o.payload['walkId'] === input.walkId)
+          .filter((o) => o.opType === 'WALK_START' && o.payload['walkId'] === payload.walkId)
           .first()
       : undefined;
-    await db.pendingOps.add(this.baseOp('INCIDENT_CREATE', { ...input }, startOp?.id ?? null));
+    const op = this.baseOp('INCIDENT_CREATE', { ...payload }, startOp?.id ?? null);
+    await db.transaction('rw', [db.pendingOps, db.evidence], async () => {
+      await db.pendingOps.add(op);
+      if (evidence.length)
+        await db.evidence.bulkAdd(evidence.map((b) => this.evidenceRow(b, op.id, null)));
+    });
+    await this.loadIncidentsLocal();
     this.queueChanged.update((n) => n + 1);
+  }
+
+  /** Añade evidencias a una incidencia ya registrada en el servidor. */
+  async addEvidence(incidentId: string, blobs: Blob[]): Promise<void> {
+    if (!blobs.length) return;
+    await db.evidence.bulkAdd(blobs.map((b) => this.evidenceRow(b, null, incidentId)));
+    await this.loadIncidentsLocal();
+    this.queueChanged.update((n) => n + 1);
+  }
+
+  private evidenceRow(blob: Blob, opId: string | null, incidentId: string | null): LocalEvidence {
+    const meta = this.session.meta()!;
+    return {
+      id: uuid(),
+      centerId: meta.centerId,
+      actorId: meta.userId,
+      opId,
+      incidentId,
+      blob,
+      mimeType: blob.type || 'image/jpeg',
+      createdAt: new Date().toISOString(),
+      state: 'PENDING',
+      attempts: 0,
+      lastError: null,
+    };
   }
 
   photo(dogId: string): string | null {

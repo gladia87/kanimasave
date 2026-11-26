@@ -68,8 +68,17 @@ server {
     proxy_set_header Connection "upgrade";
     proxy_read_timeout 1h;
   }
-  # Fotos (URLs firmadas de MinIO): sin reescritura de ruta ni de Host
-  location /kanimasave-private/ { proxy_pass http://192.168.10.107:8113; proxy_buffering off; }
+  # Fotos y vídeos (URLs firmadas de MinIO): sin reescritura de ruta ni de Host.
+  # Los vídeos de incidencias se suben directamente a MinIO (hasta MEDIA_MAX_VIDEO_BYTES,
+  # 200 MB por defecto): aquí el límite del cuerpo debe ser mayor que el general de 12 MB.
+  location /kanimasave-private/ {
+    proxy_pass http://192.168.10.107:8113;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    client_max_body_size 210m;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+  }
 }
 
 # PWA de campo: kanimasave-app.gladiatech.com
@@ -115,6 +124,9 @@ mc alias set kanimasave https://files.<dominio> $MINIO_ROOT_USER $MINIO_ROOT_PAS
 mc mb --ignore-existing kanimasave/kanimasave-private
 mc anonymous set none kanimasave/kanimasave-private
 mc version enable kanimasave/kanimasave-private
+# Con versionado, los temporales `*.upload` (fotos y vídeos antes de validar) quedan como versiones
+# no actuales: se caducan para no duplicar el espacio de los vídeos.
+mc ilm rule add --noncurrent-expire-days 7 kanimasave/kanimasave-private
 mc admin user add kanimasave $S3_ACCESS_KEY $S3_SECRET_KEY
 mc admin policy attach kanimasave readwrite --user $S3_ACCESS_KEY   # sustituir por política limitada al bucket
 ```

@@ -41,8 +41,10 @@ export const es = {
   'header.logout': 'Cerrar sesión',
   'tabs.list': 'Lista del día',
   'tabs.active': 'Mis paseos',
+  'tabs.activeBadge': '{n} paseo(s) en marcha',
   'tabs.map': 'Recinto',
   'tabs.sync': 'Sincronización',
+  'tabs.incidents': 'Incidencias',
 
   // Lista del día
   'list.searchPlaceholder': 'Nombre, código o box',
@@ -85,14 +87,6 @@ export const es = {
   'active.vetPending': 'Aviso veterinario pendiente: lleve a {name} a consulta.',
   'active.finishWalk': 'Finalizar paseo',
   'active.finished': 'Paseo finalizado',
-  'active.incidentTitle': 'Registrar incidencia',
-  'active.dog': 'Perro',
-  'active.general': 'General',
-  'active.type': 'Tipo',
-  'active.severity': 'Gravedad',
-  'active.describe': 'Describa lo observado',
-  'active.register': 'Registrar',
-  'active.incidentSaved': 'Incidencia registrada',
 
   // Recinto
   'map.plan': 'Plano 2D',
@@ -101,6 +95,52 @@ export const es = {
   'map.region': 'Plano 2D de boxes',
   'map.free': 'Libre',
   'map.yard': 'Patio',
+
+  // Alta de incidencia (formulario compartido)
+  'incident.newTitle': 'Nueva incidencia',
+  'incident.walk': 'Paseo en curso',
+  'incident.noWalk': 'Sin paseo asociado',
+  'incident.dog': 'Perro',
+  'incident.general': 'General (sin perro)',
+  'incident.type': 'Tipo',
+  'incident.severity': 'Gravedad',
+  'incident.describe': 'Describa lo observado',
+  'incident.evidence': 'Evidencias ({count}/{max})',
+  'incident.takePhoto': 'Hacer foto',
+  'incident.gallery': 'Galería',
+  'incident.recordVideo': 'Grabar vídeo',
+  'incident.videoAlt': 'Vídeo de evidencia {n}',
+  'incident.videoTooLarge': 'El vídeo supera {mb} MB: grabe un clip más corto.',
+  'incident.videoLimit': 'Máximo {videos} vídeos por incidencia.',
+  'incident.photoAlt': 'Evidencia {n}',
+  'incident.removePhoto': 'Quitar evidencia {n}',
+  'incident.evidenceHint':
+    'Fotos y vídeos se guardan en la tablet y se envían al sincronizar. Las fotos se guardan sin ubicación.',
+  'incident.evidenceLimit': 'Máximo {max} evidencias por incidencia.',
+  'incident.evidenceInvalid':
+    'Formato no admitido: fotos JPEG, PNG o WebP; vídeos MP4, MOV o WebM.',
+  'incident.register': 'Registrar incidencia',
+  'incident.saved': 'Incidencia registrada',
+
+  // Incidencias
+  'incidents.new': 'Nueva incidencia',
+  'incidents.walkInProgress': 'Paseo en curso',
+  'incidents.attachToWalk': 'Incidencia en este paseo',
+  'incidents.pendingTitle': 'Pendientes de enviar ({count})',
+  'incidents.listTitle': 'Incidencias registradas ({count})',
+  'incidents.refresh': 'Actualizar',
+  'incidents.offlineCopy': 'Sin conexión: copia descargada el {date}.',
+  'incidents.linkedWalk': 'en paseo',
+  'incidents.photos': '{count} {count|evidencia|evidencias}',
+  'incidents.photosPending': '{count} {count|pendiente|pendientes} de subir',
+  'incidents.empty': 'No hay incidencias registradas.',
+  'incidents.reportedBy': 'Notificada por {name}',
+  'incidents.evidenceTitle': 'Evidencias',
+  'incidents.evidenceOffline': 'Conecte para ver las fotos y vídeos ya subidos.',
+  'incidents.noEvidence': 'Sin evidencias adjuntas.',
+  'incidents.close': 'Cerrar',
+  'incidents.saveEvidence': 'Guardar {count} {count|evidencia|evidencias}',
+  'incidents.evidenceSaved': 'Evidencias guardadas: se subirán al sincronizar.',
 
   // Sincronización
   'sync.online': 'Conectado al servidor',
@@ -125,6 +165,10 @@ export const es = {
   'sync.storage': 'Almacenamiento persistente',
   'sync.granted': 'Concedido',
   'sync.notGranted': 'No garantizado',
+  'sync.evidenceTitle': 'Evidencias de incidencias pendientes ({count})',
+  'sync.evidence': 'Evidencia de incidencia (foto o vídeo)',
+  'sync.evidenceReady': 'lista para subir',
+  'sync.evidenceWaiting': 'espera a que se envíe la incidencia',
   'sync.clearWarning':
     'Aviso: si se borran los datos del navegador, se perderían las operaciones pendientes. Sincronice antes de limpiar la tablet.',
 

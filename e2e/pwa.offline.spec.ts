@@ -42,7 +42,7 @@ test.describe('PWA offline-first', () => {
 
     // En desarrollo no hay service worker: se cargan las pestañas antes de cortar la red
     // (en producción ngsw precachea todos los chunks).
-    for (const tab of ['activos', 'mapa', 'sync', 'lista']) {
+    for (const tab of ['activos', 'mapa', 'incidencias', 'lista']) {
       await page.locator(`ion-tab-button[tab="${tab}"]`).click();
       await page.waitForTimeout(400);
     }
@@ -62,7 +62,9 @@ test.describe('PWA offline-first', () => {
     // 4) Reconexión: la cola se envía en orden causal y queda sincronizado
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    await page.locator('ion-tab-button[tab="sync"]').click();
+    // La sincronización ya no es una pestaña: se abre desde el indicador de la cabecera.
+    await status(page).click();
+    await expect(page).toHaveURL(/\/tabs\/sync/);
     await page.getByTestId('sync-now').filter({ visible: true }).click();
     await expect(status(page)).toContainText('Sincronizado', { timeout: 30_000 });
     await expect(page.getByText('No hay operaciones pendientes.')).toBeVisible();

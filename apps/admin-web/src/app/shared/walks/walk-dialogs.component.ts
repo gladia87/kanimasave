@@ -401,6 +401,7 @@ export class WalkDialogsComponent {
     'Pelea',
     'Mordedura',
     'Material',
+    'Instalaciones',
     'Otro',
   ];
   readonly relievedOptions: { value: Relieved; icon: string }[] = [

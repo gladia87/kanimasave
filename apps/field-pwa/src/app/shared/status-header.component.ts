@@ -28,8 +28,8 @@ import { SyncEngine } from '../core/sync.service';
             data-testid="sync-status"
           >
             <ion-icon [name]="icon()" aria-hidden="true" />{{ label() }}
-            @if (sync.mine().length) {
-              <b>{{ sync.mine().length }}</b>
+            @if (sync.pendingCount()) {
+              <b>{{ sync.pendingCount() }}</b>
             }
           </a>
           <ion-button

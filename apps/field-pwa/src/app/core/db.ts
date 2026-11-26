@@ -41,6 +41,24 @@ export interface PendingOp {
   lastError: { code: string; message: string } | null;
 }
 
+/**
+ * Evidencia (foto) de una incidencia guardada en la tablet hasta subirla. Se vincula a la
+ * operación `INCIDENT_CREATE` (`opId`) y, cuando el servidor la aplica, al id real (`incidentId`).
+ */
+export interface LocalEvidence {
+  id: string;
+  centerId: string;
+  actorId: string;
+  opId: string | null;
+  incidentId: string | null;
+  blob: Blob;
+  mimeType: string;
+  createdAt: string;
+  state: 'PENDING' | 'NEEDS_ATTENTION';
+  attempts: number;
+  lastError: { code: string; message: string } | null;
+}
+
 export interface SessionMeta {
   key: 'session';
   userId: string;
@@ -82,6 +100,7 @@ export class KanimaSaveDB extends Dexie {
   meta!: Table<SessionMeta | DeviceMeta, string>;
   photos!: Table<{ dogId: string; blob: Blob; cachedAt: string }, string>;
   centers!: Table<CenterDto, string>;
+  evidence!: Table<LocalEvidence, string>;
 
   constructor() {
     super('kanimasave-field');
@@ -96,6 +115,7 @@ export class KanimaSaveDB extends Dexie {
       photos: 'dogId',
       centers: 'id',
     });
+    this.version(2).stores({ evidence: 'id, opId, incidentId, actorId, centerId, state' });
   }
 }
 

@@ -11,8 +11,16 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { provideIonicAngular } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  addOutline,
   alertCircleOutline,
   arrowBackOutline,
+  attachOutline,
+  cameraOutline,
+  closeOutline,
+  documentTextOutline,
+  imagesOutline,
+  videocamOutline,
+  warningOutline,
   checkmarkCircleOutline,
   cloudDoneOutline,
   cloudDownloadOutline,
@@ -53,6 +61,14 @@ addIcons({
   'information-circle-outline': informationCircleOutline,
   'checkmark-circle-outline': checkmarkCircleOutline,
   'arrow-back-outline': arrowBackOutline,
+  'add-outline': addOutline,
+  'attach-outline': attachOutline,
+  'camera-outline': cameraOutline,
+  'close-outline': closeOutline,
+  'document-text-outline': documentTextOutline,
+  'images-outline': imagesOutline,
+  'warning-outline': warningOutline,
+  'videocam-outline': videocamOutline,
 });
 
 export const appConfig: ApplicationConfig = {

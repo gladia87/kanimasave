@@ -51,6 +51,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { RealtimeService } from '../realtime/realtime.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AlertsService } from './alerts.service.js';
+import { MediaService } from '../media/media.service.js';
 import type { Center, Severity } from '../generated/prisma/client.js';
 
 const SEVERITIES = ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
@@ -114,6 +115,7 @@ export class OperationsService {
     private readonly audit: AuditService,
     private readonly alerts: AlertsService,
     private readonly realtime: RealtimeService,
+    private readonly media: MediaService,
   ) {}
 
   private async boxSceneKey(dogId: string): Promise<string | null> {
@@ -275,7 +277,12 @@ export class OperationsService {
       orderBy: { occurredAt: 'desc' },
       take: 200,
     });
-    return rows.map((r) => this.incidentDto(r));
+    const counts = await this.media.evidenceCounts(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...this.incidentDto(r), evidenceCount: counts.get(r.id) ?? 0 }));
+  }
+
+  incidentEvidence(ctx: AuthContext, id: string) {
+    return this.media.incidentEvidence(ctx, id);
   }
 
   async createIncident(ctx: AuthContext, centerId: string, dto: IncidentCreateDto, walkGroupId?: string) {
@@ -874,6 +881,12 @@ export class OperationsController {
     @Body() dto: IncidentCreateDto,
   ) {
     return this.ops.createWalkIncident(ctx, id, dto);
+  }
+
+  /** Evidencias (fotos) de una incidencia: URLs firmadas de corta duración. */
+  @Get('incidents/:id/evidence')
+  incidentEvidence(@Ctx() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.ops.incidentEvidence(ctx, id);
   }
 
   @Patch('incidents/:id')

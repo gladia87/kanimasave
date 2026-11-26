@@ -4,10 +4,10 @@ import { Ctx, type AuthContext } from '../common/context.js';
 import { MediaService, type OwnerType } from './media.service.js';
 
 class PrepareUploadDto {
-  @IsIn(['DOG', 'USER']) ownerType!: OwnerType;
+  @IsIn(['DOG', 'USER', 'INCIDENT']) ownerType!: OwnerType;
   @IsUUID() ownerId!: string;
   @IsString() mimeType!: string;
-  @IsInt() @Min(1) @Max(50 * 1024 * 1024) size!: number;
+  @IsInt() @Min(1) @Max(2 * 1024 * 1024 * 1024) size!: number;
 }
 
 class CompleteUploadDto {

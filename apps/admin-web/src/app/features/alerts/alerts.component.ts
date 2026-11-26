@@ -10,7 +10,13 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { ScenePick } from '@kanimasave/scene';
-import type { AlertDto, IncidentDto, TrackingStage, UserListItemDto } from '@kanimasave/shared';
+import type {
+  AlertDto,
+  IncidentDto,
+  IncidentEvidenceDto,
+  TrackingStage,
+  UserListItemDto,
+} from '@kanimasave/shared';
 import { Api } from '../../core/api.service';
 import { CenterStore } from '../../core/center-store.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -301,6 +307,41 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
                     <div class="text-xs text-muted-foreground">
                       {{ i.description }} · {{ dateTime(i.occurredAt) }}
                     </div>
+                    @if (i.evidenceCount) {
+                      <button
+                        type="button"
+                        class="kt-btn kt-btn-ghost kt-btn-xs mt-1"
+                        (click)="toggleEvidence(i)"
+                        [attr.aria-expanded]="evidence().has(i.id)"
+                      >
+                        <i class="ki-filled ki-paper-clip"></i
+                        >{{ 'alerts.incidentEvidence' | t: { count: i.evidenceCount } }}
+                      </button>
+                      @if (evidence().get(i.id); as ev) {
+                        <div class="mt-2 flex flex-wrap gap-2">
+                          @for (e of ev; track e.id; let n = $index) {
+                            @if (e.kind === 'VIDEO') {
+                              <video
+                                [src]="e.fullUrl"
+                                controls
+                                playsinline
+                                preload="metadata"
+                                class="h-32 max-w-full rounded-md bg-black"
+                                [attr.aria-label]="'alerts.incidentVideoAlt' | t: { n: n + 1 }"
+                              ></video>
+                            } @else {
+                              <a [href]="e.fullUrl" target="_blank" rel="noopener">
+                                <img
+                                  [src]="e.thumbUrl"
+                                  [alt]="'alerts.incidentEvidenceAlt' | t: { n: n + 1 }"
+                                  class="size-16 rounded-md object-cover"
+                                />
+                              </a>
+                            }
+                          }
+                        </div>
+                      }
+                    }
                   </div>
                   @if (
                     session.can('incident.resolve') || i.reportedBy.id === session.me()?.user?.id
@@ -491,6 +532,8 @@ export class AlertsComponent {
   readonly view = signal<View>('OPEN');
   readonly all = signal<AlertDto[]>([]);
   readonly incidents = signal<IncidentDto[]>([]);
+  /** Fotos de evidencia desplegadas por incidencia (URLs firmadas de corta duración). */
+  readonly evidence = signal<ReadonlyMap<string, IncidentEvidenceDto[]>>(new Map());
   readonly people = signal<UserListItemDto[]>([]);
   /** Alerta cuyo seguimiento se está creando (evita dobles pulsaciones). */
   readonly following = signal<string | null>(null);
@@ -747,6 +790,22 @@ export class AlertsComponent {
       .patch(`/alerts/${a.id}`, { assignedToId: userId || null })
       .catch((e: Error) => toast(this.i18n.error(e), 'error'));
     await this.store.refresh();
+  }
+  async toggleEvidence(i: IncidentDto): Promise<void> {
+    if (this.evidence().has(i.id)) {
+      this.evidence.update((m) => {
+        const n = new Map(m);
+        n.delete(i.id);
+        return n;
+      });
+      return;
+    }
+    try {
+      const ev = await this.api.get<IncidentEvidenceDto[]>(`/incidents/${i.id}/evidence`);
+      this.evidence.update((m) => new Map(m).set(i.id, ev));
+    } catch (e) {
+      toast(this.i18n.error(e), 'error');
+    }
   }
   resolveIncident(i: IncidentDto): void {
     this.resolution = '';

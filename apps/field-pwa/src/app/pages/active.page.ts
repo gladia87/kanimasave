@@ -1,34 +1,23 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  type OnDestroy,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, type OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { Relieved, Severity } from '@kanimasave/shared';
+import type { Relieved } from '@kanimasave/shared';
 import {
   IonButton,
   IonCard,
   IonCardContent,
   IonContent,
   IonIcon,
-  IonItem,
-  IonList,
   IonModal,
   IonSegment,
   IonSegmentButton,
   IonLabel,
-  IonSelect,
-  IonSelectOption,
   IonTextarea,
   ToastController,
 } from '@ionic/angular';
 import type { LocalWalk } from '../core/db';
 import { FieldStore } from '../core/field-store.service';
 import { I18n, TPipe } from '../core/i18n/i18n.service';
-import { Session } from '../core/session.service';
+import { IncidentFormComponent } from '../shared/incident-form.component';
 import { StatusHeaderComponent } from '../shared/status-header.component';
 
 /** Paseo activo: tiempo, perros, «Finalizar», «Incidencia» y estado de envío. */
@@ -43,14 +32,11 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
     IonButton,
     IonIcon,
     IonModal,
-    IonList,
-    IonItem,
     IonSegment,
     IonSegmentButton,
     IonLabel,
     IonTextarea,
-    IonSelect,
-    IonSelectOption,
+    IncidentFormComponent,
     TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -162,51 +148,11 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
 
     <ion-modal [isOpen]="!!incidentFor()" (didDismiss)="incidentFor.set(null)">
       <ng-template>
-        <ion-content class="ion-padding">
-          <h2>{{ 'active.incidentTitle' | t }}</h2>
-          <ion-list>
-            <ion-item
-              ><ion-select [label]="'active.dog' | t" [(ngModel)]="inc.dogId"
-                ><ion-select-option value="">{{ 'active.general' | t }}</ion-select-option>
-                @for (d of incidentFor()?.dogs ?? []; track d.dogId) {
-                  <ion-select-option [value]="d.dogId">{{ d.name }}</ion-select-option>
-                }
-              </ion-select></ion-item
-            >
-            <ion-item
-              ><ion-select [label]="'active.type' | t" [(ngModel)]="inc.type">
-                @for (t of types; track t) {
-                  <ion-select-option [value]="t">{{ 'incidentType.' + t | t }}</ion-select-option>
-                }
-              </ion-select></ion-item
-            >
-            <ion-item
-              ><ion-select [label]="'active.severity' | t" [(ngModel)]="inc.severity">
-                @for (s of severities; track s) {
-                  <ion-select-option [value]="s">{{ 'severity.' + s | t }}</ion-select-option>
-                }
-              </ion-select></ion-item
-            >
-          </ion-list>
-          <ion-textarea
-            [(ngModel)]="inc.description"
-            [placeholder]="'active.describe' | t"
-            [autoGrow]="true"
-            fill="outline"
-            [maxlength]="2000"
-          />
-          <div class="actions">
-            <ion-button fill="outline" size="large" (click)="incidentFor.set(null)">{{
-              'common.cancel' | t
-            }}</ion-button>
-            <ion-button
-              size="large"
-              [disabled]="inc.description.trim().length < 3"
-              (click)="saveIncident()"
-              >{{ 'active.register' | t }}</ion-button
-            >
-          </div>
-        </ion-content>
+        <cnp-incident-form
+          [walks]="walks()"
+          [presetWalkId]="incidentFor()?.id ?? null"
+          (closed)="incidentFor.set(null)"
+        />
       </ng-template>
     </ion-modal>
   `,
@@ -290,30 +236,16 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
 })
 export class ActivePage implements OnDestroy {
   readonly store = inject(FieldStore);
-  private readonly session = inject(Session);
   private readonly toast = inject(ToastController);
   readonly i18n = inject(I18n);
-  readonly severities: Severity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
   private readonly now = signal(Date.now());
   private readonly timer = setInterval(() => this.now.set(Date.now()), 15_000);
   readonly finishing = signal<LocalWalk | null>(null);
   readonly incidentFor = signal<LocalWalk | null>(null);
   readonly busy = signal(false);
   results: Record<string, { relieved: Relieved; notes: string }> = {};
-  inc = { dogId: '', type: 'Conducta', severity: 'MEDIUM' as Severity, description: '' };
-  readonly types = [
-    'Conducta',
-    'Lesión o salud observada',
-    'Fuga o escape',
-    'Pelea',
-    'Mordedura',
-    'Material',
-    'Otro',
-  ];
 
-  readonly walks = computed(() =>
-    this.session.can('walk.correct') ? this.store.activeWalks() : this.store.myActiveWalks(),
-  );
+  readonly walks = this.store.visibleActiveWalks;
 
   mins(w: LocalWalk): number {
     return Math.max(0, Math.round((this.now() - new Date(w.startedAt).getTime()) / 60000));
@@ -357,28 +289,7 @@ export class ActivePage implements OnDestroy {
     }
   }
   openIncident(w: LocalWalk): void {
-    this.inc = { dogId: '', type: 'Conducta', severity: 'MEDIUM', description: '' };
     this.incidentFor.set(w);
-  }
-  async saveIncident(): Promise<void> {
-    const w = this.incidentFor();
-    if (!w) return;
-    await this.store.reportIncident({
-      walkId: w.id,
-      dogId: this.inc.dogId || undefined,
-      type: this.inc.type,
-      severity: this.inc.severity,
-      description: this.inc.description.trim(),
-    });
-    this.incidentFor.set(null);
-    await (
-      await this.toast.create({
-        message: this.i18n.t('active.incidentSaved'),
-        duration: 2000,
-        color: 'success',
-        position: 'top',
-      })
-    ).present();
   }
   ngOnDestroy(): void {
     clearInterval(this.timer);

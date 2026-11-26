@@ -101,7 +101,36 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
           >
         }
       </ion-list>
-      @if (sync.attention().length) {
+      @if (sync.evidenceMine().length) {
+        <ion-list>
+          <ion-list-header>{{
+            'sync.evidenceTitle' | t: { count: sync.evidenceMine().length }
+          }}</ion-list-header>
+          @for (e of sync.evidenceMine(); track e.id) {
+            <ion-item>
+              <ion-label>
+                <h3>{{ 'sync.evidence' | t }}</h3>
+                <p>
+                  {{ dt(e.createdAt) }} ·
+                  {{ (e.incidentId ? 'sync.evidenceReady' : 'sync.evidenceWaiting') | t }}
+                </p>
+                @if (e.lastError) {
+                  <p class="err">{{ e.lastError.code }}: {{ i18n.error(e.lastError) }}</p>
+                }
+              </ion-label>
+              @if (e.state === 'NEEDS_ATTENTION') {
+                <ion-badge color="danger" slot="end">{{ 'sync.attention' | t }}</ion-badge>
+                <ion-button slot="end" fill="clear" (click)="sync.dismissEvidence(e)">{{
+                  'sync.dismiss' | t
+                }}</ion-button>
+              } @else {
+                <ion-badge color="tertiary" slot="end">{{ 'sync.pendingShort' | t }}</ion-badge>
+              }
+            </ion-item>
+          }
+        </ion-list>
+      }
+      @if (sync.attention().length || sync.evidenceAttention().length) {
         <ion-note color="danger">{{ 'sync.conflictsHint' | t }}</ion-note>
       }
       @if (sync.others().length) {

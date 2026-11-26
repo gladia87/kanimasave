@@ -533,6 +533,21 @@ export interface IncidentDto {
   vetReviewedBy: UserSummaryDto | null;
   /** Resultado de la revisión: solo con `dog.read.health`. */
   vetOutcome: string | null;
+  /** Nº de evidencias (fotos y vídeos) adjuntas; solo en el listado de incidencias del centro. */
+  evidenceCount?: number;
+}
+
+/** Evidencia (foto o vídeo) de una incidencia, guardada en MinIO (URLs firmadas de corta duración). */
+export interface IncidentEvidenceDto {
+  id: string;
+  kind: 'IMAGE' | 'VIDEO';
+  mimeType: string;
+  size: number;
+  /** Miniatura WebP (solo fotos). */
+  thumbUrl: string | null;
+  fullUrl: string;
+  uploadedBy: UserSummaryDto | null;
+  createdAt: string;
 }
 
 /**

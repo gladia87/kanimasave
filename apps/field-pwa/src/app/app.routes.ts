@@ -21,6 +21,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/active.page').then((m) => m.ActivePage),
       },
       { path: 'mapa', loadComponent: () => import('./pages/map.page').then((m) => m.MapPage) },
+      {
+        path: 'incidencias',
+        loadComponent: () => import('./pages/incidents.page').then((m) => m.IncidentsPage),
+      },
+      // Sin pestaña propia: se abre desde el indicador de sincronización de la cabecera.
       { path: 'sync', loadComponent: () => import('./pages/sync.page').then((m) => m.SyncPage) },
       { path: '', pathMatch: 'full', redirectTo: 'lista' },
     ],
