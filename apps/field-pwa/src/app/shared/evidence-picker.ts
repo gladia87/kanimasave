@@ -19,10 +19,14 @@ export function pickerParams(max: number): Record<string, number> {
   return { max, videos: MAX_VIDEOS, mb: Math.round(MAX_VIDEO_BYTES / 1048576) };
 }
 
+/** Longitud máxima del pie de foto (igual que la API). */
+export const CAPTION_MAX = 300;
+
 export interface PickedEvidence {
   blob: Blob;
   url: string;
   video: boolean;
+  caption: string;
 }
 
 /**
@@ -70,7 +74,10 @@ export class EvidencePicker {
             warning = 'incident.videoLimit';
             continue;
           }
-          this.files.update((l) => [...l, { blob, url: URL.createObjectURL(blob), video: true }]);
+          this.files.update((l) => [
+            ...l,
+            { blob, url: URL.createObjectURL(blob), video: true, caption: '' },
+          ]);
           continue;
         }
         const blob = await compressImage(f);
@@ -78,7 +85,10 @@ export class EvidencePicker {
           warning = 'incident.evidenceInvalid';
           continue;
         }
-        this.files.update((l) => [...l, { blob, url: URL.createObjectURL(blob), video: false }]);
+        this.files.update((l) => [
+          ...l,
+          { blob, url: URL.createObjectURL(blob), video: false, caption: '' },
+        ]);
       }
     } finally {
       this.busy.set(false);
@@ -96,8 +106,15 @@ export class EvidencePicker {
     this.files.update((l) => l.filter((_, j) => j !== i));
   }
 
-  blobs(): Blob[] {
-    return this.files().map((f) => f.blob);
+  setCaption(i: number, caption: string): void {
+    this.files.update((l) =>
+      l.map((f, j) => (j === i ? { ...f, caption: caption.slice(0, CAPTION_MAX) } : f)),
+    );
+  }
+
+  /** Evidencias para guardar (archivo y pie de foto). */
+  items(): { blob: Blob; caption: string }[] {
+    return this.files().map((f) => ({ blob: f.blob, caption: f.caption.trim() }));
   }
 
   clear(): void {

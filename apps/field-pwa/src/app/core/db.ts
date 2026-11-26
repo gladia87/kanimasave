@@ -53,6 +53,8 @@ export interface LocalEvidence {
   incidentId: string | null;
   blob: Blob;
   mimeType: string;
+  /** Pie de foto opcional. */
+  caption?: string | null;
   createdAt: string;
   state: 'PENDING' | 'NEEDS_ATTENTION';
   attempts: number;

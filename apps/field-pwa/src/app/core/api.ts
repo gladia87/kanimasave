@@ -21,7 +21,11 @@ let deviceId = '';
 export const setCsrf = (t: string) => (csrf = t);
 export const setDeviceId = (d: string) => (deviceId = d);
 
-/** Cliente HTTP mínimo con cookie de sesión, CSRF, X-Device-Id y timeout. */
+/**
+ * Cliente HTTP mínimo con cookie de sesión, CSRF, X-Device-Id y timeout.
+ * `X-Client-App: field` hace que la API use la cookie de sesión propia de la app de campo, separada
+ * de la de la plataforma web: así iniciar sesión en una no invalida la sesión de la otra.
+ */
 export async function api<T>(
   path: string,
   init: {
@@ -40,6 +44,7 @@ export async function api<T>(
       credentials: 'include',
       signal: ctrl.signal,
       headers: {
+        'X-Client-App': 'field',
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(method !== 'GET' && csrf ? { 'X-CSRF-Token': csrf } : {}),
         ...(deviceId ? { 'X-Device-Id': deviceId } : {}),

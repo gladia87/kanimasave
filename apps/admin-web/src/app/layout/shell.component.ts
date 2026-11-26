@@ -8,6 +8,7 @@ import {
   type OnDestroy,
   afterNextRender,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { Permission } from '@kanimasave/shared';
 import { LOCALES, type Locale } from '@kanimasave/shared';
@@ -460,6 +461,14 @@ export class ShellComponent implements OnDestroy {
 
   constructor() {
     afterNextRender(() => initKt());
+    // Aviso inmediato de incidencias nuevas (p. ej. notificadas desde la app de campo).
+    this.store.newAlerts$.pipe(takeUntilDestroyed()).subscribe((alerts) => {
+      for (const a of alerts.filter((x) => x.kind === 'INCIDENT'))
+        toast(
+          this.i18n.t('shell.newIncident', { title: a.title }),
+          a.severity === 'CRITICAL' || a.severity === 'HIGH' ? 'error' : 'warning',
+        );
+    });
     effect(() => {
       if (!this.isAdmin() || this.devResetChecked) return;
       this.devResetChecked = true;

@@ -82,6 +82,7 @@ export const ca: Record<AppKey, string> = {
   'shell.live': 'En directe',
   'shell.reconnecting': 'Reconnectant…',
   'shell.updated': 'Act. {time}',
+  'shell.newIncident': 'Nova incidència: {title}',
   'shell.dogsChip': '{count} gossos',
   'shell.walkersChip': '{count} passejadors',
   'shell.alertsChip': '{count} alertes',
@@ -210,6 +211,9 @@ export const ca: Record<AppKey, string> = {
   'walk.confirmWarnings':
     'Confirmo que puc treure aquests gossos (quedarà registrat a l’auditoria).',
   'walk.started': 'Passeig iniciat: {names}',
+  'walk.openWalkWarning':
+    'Ja tens obert un passeig amb {names}, l’hauries de tancar abans d’iniciar-ne un de nou. Segur que vols iniciar un nou passeig igualment?',
+  'walk.startAnyway': 'Inicia igualment',
   'walk.finished': 'Passeig finalitzat ({mins} min)',
   'walk.startInfo': 'Inici {time} · {mins} min · {walker}',
   'walk.relievedQ': 'Ha fet les necessitats {name}?',
@@ -508,7 +512,6 @@ export const ca: Record<AppKey, string> = {
   'alerts.follow': 'Fes seguiment',
   'alerts.followCreated': 'Tasca creada a Seguiments',
   'alerts.viewTracking': 'Mostra el seguiment · {stage}',
-  'alerts.acknowledged': 'Alerta en curs',
   'alerts.resolved': 'Alerta resolta',
   'alerts.resolveTitle': 'Marcar l’alerta com a resolta',
   'alerts.resolveNote': 'Nota de resolució',

@@ -21,23 +21,26 @@ import {
   IonSelect,
   IonSelectOption,
   IonTextarea,
+  IonToggle,
   ToastController,
 } from '@ionic/angular';
 import type { LocalWalk } from '../core/db';
 import { FieldStore } from '../core/field-store.service';
 import { I18n, TPipe } from '../core/i18n/i18n.service';
 import { EvidencePicker, pickerParams } from './evidence-picker';
+import { EvidencePicksComponent } from './evidence-picks.component';
 
-export const INCIDENT_TYPES = [
+/** Tipos de incidencia que afectan a un perro. */
+export const DOG_INCIDENT_TYPES = [
   'Conducta',
   'Lesión o salud observada',
-  'Fuga o escape',
   'Pelea',
   'Mordedura',
-  'Material',
-  'Instalaciones',
+  'Fuga o escape',
   'Otro',
 ] as const;
+/** Tipos de incidencia general (sin perro). */
+export const GENERAL_INCIDENT_TYPES = ['Instalaciones', 'Material', 'Otro'] as const;
 export const INCIDENT_SEVERITIES: Severity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 /** Fotos por incidencia nueva (la API admite hasta 10 contando las añadidas después). */
 export const MAX_NEW_EVIDENCE = 6;
@@ -60,8 +63,13 @@ export const MAX_NEW_EVIDENCE = 6;
     IonButton,
     IonIcon,
     IonNote,
+    IonToggle,
+    EvidencePicksComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Dentro de un ion-modal, el host debe ser `.ion-page` para que ion-content tenga altura
+  // (si no, el modal se abre vacío).
+  host: { class: 'ion-page' },
   template: `
     <ion-content class="ion-padding">
       <h2>{{ 'incident.newTitle' | t }}</h2>
@@ -82,16 +90,40 @@ export const MAX_NEW_EVIDENCE = 6;
           </ion-item>
         }
         <ion-item>
-          <ion-select [label]="'incident.dog' | t" [(ngModel)]="dogId">
-            <ion-select-option value="">{{ 'incident.general' | t }}</ion-select-option>
-            @for (d of dogOptions(); track d.id) {
-              <ion-select-option [value]="d.id">{{ d.label }}</ion-select-option>
-            }
-          </ion-select>
+          <ion-toggle
+            [checked]="aboutDog()"
+            (ionChange)="setAboutDog($event.detail.checked)"
+            data-testid="incident-about-dog"
+            >{{ 'incident.aboutDog' | t }}</ion-toggle
+          >
         </ion-item>
+        @if (aboutDog()) {
+          <ion-item>
+            <ion-select
+              [label]="'incident.dog' | t"
+              [placeholder]="'incident.chooseDog' | t"
+              [value]="dogId()"
+              (ionChange)="dogId.set($event.detail.value ?? '')"
+              data-testid="incident-dog"
+            >
+              @for (d of dogOptions(); track d.id) {
+                <ion-select-option [value]="d.id">{{ d.label }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+        } @else {
+          <ion-item lines="none">
+            <ion-note>{{ 'incident.general' | t }}</ion-note>
+          </ion-item>
+        }
         <ion-item>
-          <ion-select [label]="'incident.type' | t" [(ngModel)]="type">
-            @for (t of types; track t) {
+          <ion-select
+            [label]="'incident.type' | t"
+            [value]="type()"
+            (ionChange)="type.set($event.detail.value)"
+            data-testid="incident-type"
+          >
+            @for (t of types(); track t) {
               <ion-select-option [value]="t">{{ 'incidentType.' + t | t }}</ion-select-option>
             }
           </ion-select>
@@ -164,33 +196,7 @@ export const MAX_NEW_EVIDENCE = 6;
           data-testid="incident-files"
         />
       </div>
-      @if (picker.files().length) {
-        <div class="thumbs">
-          @for (f of picker.files(); track f.url; let i = $index) {
-            <div class="thumb">
-              @if (f.video) {
-                <video
-                  [src]="f.url"
-                  muted
-                  playsinline
-                  preload="metadata"
-                  [attr.aria-label]="'incident.videoAlt' | t: { n: i + 1 }"
-                ></video>
-                <span class="play"><ion-icon name="videocam-outline" aria-hidden="true" /></span>
-              } @else {
-                <img [src]="f.url" [alt]="'incident.photoAlt' | t: { n: i + 1 }" />
-              }
-              <button
-                type="button"
-                (click)="picker.remove(i)"
-                [attr.aria-label]="'incident.removePhoto' | t: { n: i + 1 }"
-              >
-                <ion-icon name="close-outline" aria-hidden="true" />
-              </button>
-            </div>
-          }
-        </div>
-      }
+      <cnp-evidence-picks [picker]="picker" />
       <ion-note class="hint">{{ 'incident.evidenceHint' | t }}</ion-note>
 
       <div class="actions">
@@ -199,7 +205,9 @@ export const MAX_NEW_EVIDENCE = 6;
         }}</ion-button>
         <ion-button
           size="large"
-          [disabled]="description.trim().length < 3 || busy() || picker.busy()"
+          [disabled]="
+            description.trim().length < 3 || (aboutDog() && !dogId()) || busy() || picker.busy()
+          "
           (click)="save()"
           data-testid="incident-save"
           >{{ 'incident.register' | t }}</ion-button
@@ -216,51 +224,6 @@ export const MAX_NEW_EVIDENCE = 6;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .thumbs {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .thumb {
-      position: relative;
-      aspect-ratio: 1;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #262a5e;
-    }
-    .thumb img,
-    .thumb video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      background: #000;
-    }
-    .play {
-      position: absolute;
-      left: 6px;
-      bottom: 6px;
-      background: #000b;
-      color: #fff;
-      border-radius: 999px;
-      padding: 3px 6px;
-      display: grid;
-      place-items: center;
-    }
-    .thumb button {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 0;
-      background: #000a;
-      color: #fff;
-      font-size: 20px;
-      display: grid;
-      place-items: center;
     }
     .hint {
       display: block;
@@ -286,14 +249,18 @@ export class IncidentFormComponent implements OnInit, OnDestroy {
   readonly presetWalkId = input<string | null>(null);
   readonly closed = output<void>();
 
-  readonly types = INCIDENT_TYPES;
   readonly severities = INCIDENT_SEVERITIES;
   readonly max = MAX_NEW_EVIDENCE;
   readonly picker = new EvidencePicker(MAX_NEW_EVIDENCE);
   readonly walkId = signal('');
   readonly busy = signal(false);
-  dogId = '';
-  type = 'Conducta';
+  /** Binario: la incidencia es de un perro (tipos de perro) o general (instalaciones, material…). */
+  readonly aboutDog = signal(true);
+  readonly dogId = signal('');
+  readonly type = signal<string>(DOG_INCIDENT_TYPES[0]);
+  readonly types = computed<readonly string[]>(() =>
+    this.aboutDog() ? DOG_INCIDENT_TYPES : GENERAL_INCIDENT_TYPES,
+  );
   severity: Severity = 'MEDIUM';
   description = '';
 
@@ -311,11 +278,25 @@ export class IncidentFormComponent implements OnInit, OnDestroy {
     // Con un único paseo en curso, se asocia por defecto (se puede quitar).
     const id = preset ?? (walks.length === 1 ? walks[0]!.id : '');
     this.walkId.set(walks.some((w) => w.id === id) ? id : '');
+    this.syncDog();
   }
 
   setWalk(v: unknown): void {
     this.walkId.set(typeof v === 'string' ? v : '');
-    if (this.dogId && !this.dogOptions().some((d) => d.id === this.dogId)) this.dogId = '';
+    this.syncDog();
+  }
+
+  setAboutDog(on: boolean): void {
+    this.aboutDog.set(on);
+    if (!this.types().includes(this.type())) this.type.set(this.types()[0]!);
+    this.syncDog();
+  }
+
+  /** Descarta un perro que ya no es del paseo; si el paseo lleva un único perro, lo elige. */
+  private syncDog(): void {
+    const opts = this.dogOptions();
+    if (this.dogId() && !opts.some((d) => d.id === this.dogId())) this.dogId.set('');
+    if (!this.dogId() && this.walkId() && opts.length === 1) this.dogId.set(opts[0]!.id);
   }
 
   walkLabel(w: LocalWalk): string {
@@ -337,11 +318,11 @@ export class IncidentFormComponent implements OnInit, OnDestroy {
     try {
       await this.store.reportIncident({
         walkId: this.walkId() || undefined,
-        dogId: this.dogId || undefined,
-        type: this.type,
+        dogId: (this.aboutDog() && this.dogId()) || undefined,
+        type: this.type(),
         severity: this.severity,
         description: this.description.trim(),
-        evidence: this.picker.blobs(),
+        evidence: this.picker.items(),
       });
       await this.notify(this.i18n.t('incident.saved'), 'success');
       this.closed.emit();

@@ -16,7 +16,15 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   cookie: {
+    /** Sesión de la plataforma web (admin). */
     name: 'kanimasave_sid',
+    /**
+     * Sesión de la app de campo (PWA, cabecera `X-Client-App: field`). Es otra cookie para que
+     * plataforma y app no se pisen la sesión cuando comparten host (localhost en desarrollo o
+     * `COOKIE_DOMAIN` común en subdominios): si compartieran cookie, iniciar sesión en una dejaría
+     * a la otra con un token CSRF ajeno y sus envíos (p. ej. incidencias) quedarían rechazados.
+     */
+    fieldName: 'kanimasave_field_sid',
     secure: process.env['COOKIE_SECURE'] === 'true',
     domain: process.env['COOKIE_DOMAIN'] || undefined,
   },
@@ -45,3 +53,8 @@ export const config = {
 };
 
 export const isProd = config.env === 'production';
+
+/** Nombre de la cookie de sesión según la app cliente (`X-Client-App`). */
+export function sessionCookieName(clientApp: string | string[] | undefined | null): string {
+  return clientApp === 'field' ? config.cookie.fieldName : config.cookie.name;
+}

@@ -769,6 +769,8 @@ model MediaAsset {
   checksum     String?
   width        Int?
   height       Int?
+  /// Pie de foto (evidencias de incidencias).
+  caption      String?   @db.VarChar(300)
   visibility   String    @default("PRIVATE")
   status       String    @default("PENDING")
   uploadedById String    @db.Uuid

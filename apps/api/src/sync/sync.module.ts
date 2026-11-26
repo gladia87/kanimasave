@@ -81,7 +81,10 @@ export class SyncService {
     ctx: AuthContext,
     dto: SyncBatchDto,
   ): Promise<{ results: SyncOperationResultDto[]; serverTime: string }> {
-    this.access.require(ctx, dto.centerId, 'walk.write');
+    // Puerta del lote: cualquiera que pueda registrar algo desde campo. Cada operación valida
+    // después su propio permiso (paseos: walk.write/walk.correct; incidencias: incident.create),
+    // así veterinaria o etología pueden enviar incidencias sin tener permiso de paseo.
+    this.access.requireAny(ctx, dto.centerId, 'walk.write', 'incident.create');
     const device = await this.prisma.device.findUnique({ where: { id: dto.deviceId } });
     if (!device || device.centerId !== dto.centerId || device.status !== 'ACTIVE')
       throw new DomainError('DEVICE_NOT_AUTHORIZED', 'Dispositivo no autorizado o revocado.', 403);

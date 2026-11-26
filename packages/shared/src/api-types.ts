@@ -546,6 +546,8 @@ export interface IncidentEvidenceDto {
   /** Miniatura WebP (solo fotos). */
   thumbUrl: string | null;
   fullUrl: string;
+  /** Pie de foto opcional escrito al adjuntarla. */
+  caption: string | null;
   uploadedBy: UserSummaryDto | null;
   createdAt: string;
 }
@@ -617,6 +619,7 @@ export type RealtimeEventType =
   | 'walk.corrected'
   | 'alert.created'
   | 'alert.resolved'
+  | 'incident.updated'
   | 'tracking.updated'
   | 'location.changed'
   | 'vet.updated'

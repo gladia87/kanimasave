@@ -23,6 +23,7 @@ import { Session } from '../core/session.service';
 import { SyncEngine } from '../core/sync.service';
 import { isVideo } from '../core/image';
 import { EvidencePicker, pickerParams } from '../shared/evidence-picker';
+import { EvidencePicksComponent } from '../shared/evidence-picks.component';
 import { IncidentFormComponent } from '../shared/incident-form.component';
 import { StatusHeaderComponent } from '../shared/status-header.component';
 
@@ -38,6 +39,7 @@ const MAX_EVIDENCE = 10;
   imports: [
     StatusHeaderComponent,
     IncidentFormComponent,
+    EvidencePicksComponent,
     TPipe,
     IonContent,
     IonButton,
@@ -219,23 +221,30 @@ const MAX_EVIDENCE = 10;
             }
             <div class="thumbs">
               @for (e of evidence(); track e.id; let n = $index) {
-                @if (e.kind === 'VIDEO') {
-                  <video
-                    class="wide"
-                    [src]="e.fullUrl"
-                    controls
-                    playsinline
-                    preload="metadata"
-                    [attr.aria-label]="'incident.videoAlt' | t: { n: n + 1 }"
-                  ></video>
-                } @else {
-                  <a [href]="e.fullUrl" target="_blank" rel="noopener">
-                    <img [src]="e.thumbUrl" [alt]="'incident.photoAlt' | t: { n: n + 1 }" />
-                  </a>
-                }
+                <figure [class.wide]="e.kind === 'VIDEO'">
+                  @if (e.kind === 'VIDEO') {
+                    <video
+                      [src]="e.fullUrl"
+                      controls
+                      playsinline
+                      preload="metadata"
+                      [attr.aria-label]="e.caption || ('incident.videoAlt' | t: { n: n + 1 })"
+                    ></video>
+                  } @else {
+                    <a [href]="e.fullUrl" target="_blank" rel="noopener">
+                      <img
+                        [src]="e.thumbUrl"
+                        [alt]="e.caption || ('incident.photoAlt' | t: { n: n + 1 })"
+                      />
+                    </a>
+                  }
+                  @if (e.caption) {
+                    <figcaption>{{ e.caption }}</figcaption>
+                  }
+                </figure>
               }
               @for (e of localEvidence(null, i.id); track e.id; let n = $index) {
-                <div class="local" [class.wide]="isVideo(e.mimeType)">
+                <figure class="local" [class.wide]="isVideo(e.mimeType)">
                   @if (isVideo(e.mimeType)) {
                     <video
                       [src]="store.evidenceUrls().get(e.id)"
@@ -251,31 +260,13 @@ const MAX_EVIDENCE = 10;
                     />
                   }
                   <span>{{ 'sync.pendingShort' | t }}</span>
-                </div>
-              }
-              @for (f of picker.files(); track f.url; let n = $index) {
-                <div class="local new">
-                  @if (f.video) {
-                    <video
-                      [src]="f.url"
-                      muted
-                      playsinline
-                      preload="metadata"
-                      [attr.aria-label]="'incident.videoAlt' | t: { n: n + 1 }"
-                    ></video>
-                  } @else {
-                    <img [src]="f.url" [alt]="'incident.photoAlt' | t: { n: n + 1 }" />
+                  @if (e.caption) {
+                    <figcaption>{{ e.caption }}</figcaption>
                   }
-                  <button
-                    type="button"
-                    (click)="picker.remove(n)"
-                    [attr.aria-label]="'incident.removePhoto' | t: { n: n + 1 }"
-                  >
-                    <ion-icon name="close-outline" aria-hidden="true" />
-                  </button>
-                </div>
+                </figure>
               }
             </div>
+            <cnp-evidence-picks [picker]="picker" />
             @if (
               !evidenceLoading() &&
               !evidence().length &&
@@ -411,7 +402,16 @@ const MAX_EVIDENCE = 10;
     .thumbs .wide {
       grid-column: 1 / -1;
     }
-    .thumbs video.wide,
+    .thumbs figure {
+      margin: 0;
+    }
+    .thumbs figcaption {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--ion-color-medium);
+      overflow-wrap: anywhere;
+    }
     .thumbs .wide video {
       aspect-ratio: 16 / 9;
       object-fit: contain;
@@ -434,26 +434,12 @@ const MAX_EVIDENCE = 10;
     .local span {
       position: absolute;
       left: 4px;
-      bottom: 4px;
+      top: 4px;
       font-size: 11px;
       background: #000b;
       color: #67e8f9;
       padding: 1px 6px;
       border-radius: 999px;
-    }
-    .local button {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 0;
-      background: #000a;
-      color: #fff;
-      font-size: 20px;
-      display: grid;
-      place-items: center;
     }
     .actions {
       display: flex;
@@ -599,10 +585,10 @@ export class IncidentsPage {
   }
 
   async saveEvidence(i: IncidentDto): Promise<void> {
-    const blobs = this.picker.blobs();
+    const items = this.picker.items();
     // Las URLs locales se recrean desde IndexedDB; se liberan las de la selección.
     this.picker.clear();
-    await this.store.addEvidence(i.id, blobs);
+    await this.store.addEvidence(i.id, items);
     await this.notify(this.i18n.t('incidents.evidenceSaved'), 'success');
   }
 

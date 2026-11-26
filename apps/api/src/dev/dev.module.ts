@@ -151,7 +151,7 @@ export class DevController {
       deviceId: null,
       requestId: req.requestId,
     });
-    setSessionCookie(res, token, expiresAt);
+    setSessionCookie(req, res, token, expiresAt);
     const center = job.slug ? await this.prisma.center.findFirst({ where: { slug: job.slug } }) : null;
     return { status: 'done' as const, centerId: center?.id ?? null, seconds: this.seconds(job) };
   }

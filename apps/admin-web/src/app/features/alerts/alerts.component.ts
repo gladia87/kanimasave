@@ -217,15 +217,6 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
                         }
                       </select>
                     }
-                    @if (a.state === 'OPEN') {
-                      <button
-                        type="button"
-                        class="kt-btn kt-btn-ghost kt-btn-sm"
-                        (click)="setState(a, 'ACKNOWLEDGED')"
-                      >
-                        {{ 'alertState.ACKNOWLEDGED' | t }}
-                      </button>
-                    }
                     @if (a.tracking) {
                       <a
                         class="kt-btn kt-btn-outline kt-btn-sm"
@@ -320,24 +311,35 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
                       @if (evidence().get(i.id); as ev) {
                         <div class="mt-2 flex flex-wrap gap-2">
                           @for (e of ev; track e.id; let n = $index) {
-                            @if (e.kind === 'VIDEO') {
-                              <video
-                                [src]="e.fullUrl"
-                                controls
-                                playsinline
-                                preload="metadata"
-                                class="h-32 max-w-full rounded-md bg-black"
-                                [attr.aria-label]="'alerts.incidentVideoAlt' | t: { n: n + 1 }"
-                              ></video>
-                            } @else {
-                              <a [href]="e.fullUrl" target="_blank" rel="noopener">
-                                <img
-                                  [src]="e.thumbUrl"
-                                  [alt]="'alerts.incidentEvidenceAlt' | t: { n: n + 1 }"
-                                  class="size-16 rounded-md object-cover"
-                                />
-                              </a>
-                            }
+                            <figure class="m-0 flex max-w-56 flex-col gap-1">
+                              @if (e.kind === 'VIDEO') {
+                                <video
+                                  [src]="e.fullUrl"
+                                  controls
+                                  playsinline
+                                  preload="metadata"
+                                  class="h-32 max-w-full rounded-md bg-black"
+                                  [attr.aria-label]="
+                                    e.caption || ('alerts.incidentVideoAlt' | t: { n: n + 1 })
+                                  "
+                                ></video>
+                              } @else {
+                                <a [href]="e.fullUrl" target="_blank" rel="noopener">
+                                  <img
+                                    [src]="e.thumbUrl"
+                                    [alt]="
+                                      e.caption || ('alerts.incidentEvidenceAlt' | t: { n: n + 1 })
+                                    "
+                                    class="size-16 rounded-md object-cover"
+                                  />
+                                </a>
+                              }
+                              @if (e.caption) {
+                                <figcaption class="text-xs text-muted-foreground break-words">
+                                  {{ e.caption }}
+                                </figcaption>
+                              }
+                            </figure>
                           }
                         </div>
                       }
@@ -723,15 +725,6 @@ export class AlertsComponent {
   locate(a: AlertDto): void {
     if (a.dogId) this.focus.set({ kind: 'dog', id: a.dogId });
     else if (a.sceneKey) this.focus.set({ kind: 'location', id: a.sceneKey });
-  }
-  async setState(a: AlertDto, state: 'ACKNOWLEDGED'): Promise<void> {
-    try {
-      await this.api.patch(`/alerts/${a.id}`, { state });
-      toast(this.i18n.t('alerts.acknowledged'), 'success');
-      await this.store.refresh();
-    } catch (e) {
-      toast(this.i18n.error(e), 'error');
-    }
   }
   canFollow(a: AlertDto): boolean {
     return this.session.can('alert.manage') || a.assignedTo?.id === this.session.me()?.user?.id;

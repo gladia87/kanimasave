@@ -104,6 +104,11 @@ export class WalkDialogs {
               </div>
             </div>
           }
+          @if (openWalkNames(); as names) {
+            <div class="kt-alert kt-alert-warning" role="alert" data-testid="open-walk-warning">
+              <i class="ki-filled ki-information-2"></i>{{ 'walk.openWalkWarning' | t: { names } }}
+            </div>
+          }
           @if (evaluating()) {
             <p class="text-sm text-muted-foreground">{{ 'walk.checking' | t }}</p>
           }
@@ -147,7 +152,8 @@ export class WalkDialogs {
           [disabled]="busy() || evaluating() || blocked() || (needsConfirm() && !confirmWarnings)"
           (click)="doStart()"
         >
-          <i class="ki-filled ki-route"></i> {{ 'walk.start' | t }}
+          <i class="ki-filled ki-route"></i>
+          {{ (openWalkNames() ? 'walk.startAnyway' : 'walk.start') | t }}
         </button>
       </div>
     </cnp-modal>
@@ -413,6 +419,15 @@ export class WalkDialogsComponent {
   readonly reasons = computed(() => this.decisions().flatMap((d) => d.reasons));
   readonly blocked = computed(() => this.decisions().some((d) => !d.allowed));
   readonly needsConfirm = computed(() => this.decisions().some((d) => d.requiresConfirmation));
+  /** Perros de los paseos que la persona con sesión tiene aún abiertos (aviso antes de iniciar otro). */
+  readonly openWalkNames = computed(() => {
+    const me = this.session.me()?.user.id;
+    return this.store
+      .activeWalks()
+      .filter((w) => w.walker.id === me)
+      .flatMap((w) => w.dogs.map((d) => d.name))
+      .join(', ');
+  });
 
   constructor() {
     // Evaluación previa de políticas al abrir el diálogo de inicio.

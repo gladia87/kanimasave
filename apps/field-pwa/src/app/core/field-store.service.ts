@@ -24,6 +24,12 @@ import { Session } from './session.service';
  * Datos de campo locales (IndexedDB) y comandos offline-first: cada acción se persiste en una
  * única transacción (estado visible + operación en cola) y después se sincroniza.
  */
+/** Evidencia nueva (foto o vídeo) con su pie de foto opcional. */
+export interface NewEvidence {
+  blob: Blob;
+  caption?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FieldStore {
   private readonly session = inject(Session);
@@ -333,7 +339,7 @@ export class FieldStore {
     type: string;
     severity: Severity;
     description: string;
-    evidence?: Blob[];
+    evidence?: NewEvidence[];
   }): Promise<void> {
     const { evidence = [], ...payload } = input;
     const startOp = payload.walkId
@@ -345,21 +351,25 @@ export class FieldStore {
     await db.transaction('rw', [db.pendingOps, db.evidence], async () => {
       await db.pendingOps.add(op);
       if (evidence.length)
-        await db.evidence.bulkAdd(evidence.map((b) => this.evidenceRow(b, op.id, null)));
+        await db.evidence.bulkAdd(evidence.map((e) => this.evidenceRow(e, op.id, null)));
     });
     await this.loadIncidentsLocal();
     this.queueChanged.update((n) => n + 1);
   }
 
   /** Añade evidencias a una incidencia ya registrada en el servidor. */
-  async addEvidence(incidentId: string, blobs: Blob[]): Promise<void> {
-    if (!blobs.length) return;
-    await db.evidence.bulkAdd(blobs.map((b) => this.evidenceRow(b, null, incidentId)));
+  async addEvidence(incidentId: string, items: NewEvidence[]): Promise<void> {
+    if (!items.length) return;
+    await db.evidence.bulkAdd(items.map((e) => this.evidenceRow(e, null, incidentId)));
     await this.loadIncidentsLocal();
     this.queueChanged.update((n) => n + 1);
   }
 
-  private evidenceRow(blob: Blob, opId: string | null, incidentId: string | null): LocalEvidence {
+  private evidenceRow(
+    { blob, caption }: NewEvidence,
+    opId: string | null,
+    incidentId: string | null,
+  ): LocalEvidence {
     const meta = this.session.meta()!;
     return {
       id: uuid(),
@@ -369,6 +379,7 @@ export class FieldStore {
       incidentId,
       blob,
       mimeType: blob.type || 'image/jpeg',
+      caption: caption?.trim() || null,
       createdAt: new Date().toISOString(),
       state: 'PENDING',
       attempts: 0,

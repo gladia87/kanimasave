@@ -234,6 +234,12 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
               <b>{{ d.boxCode }} · {{ d.name }}</b>
             </p>
           }
+          @if (openWalkNames(); as names) {
+            <p class="reason open-walk" role="alert" data-testid="open-walk-warning">
+              <ion-icon name="alert-circle-outline" />
+              {{ 'list.openWalkWarning' | t: { names } }}
+            </p>
+          }
           @for (r of reasons(); track $index) {
             <p class="reason" [class.block]="r.level === 'block'" role="alert">
               <ion-icon
@@ -261,7 +267,7 @@ import { StatusHeaderComponent } from '../shared/status-header.component';
               [disabled]="blocked() || (needsConfirm() && !confirm) || busy()"
               (click)="doStart()"
               data-testid="confirm-start"
-              >{{ 'list.start' | t }}</ion-button
+              >{{ (openWalkNames() ? 'list.startAnyway' : 'list.start') | t }}</ion-button
             >
           </div>
         </ion-content>
@@ -432,6 +438,13 @@ export class ListPage {
   readonly reasons = computed(() => this.decisions().flatMap((d) => d.reasons));
   readonly blocked = computed(() => this.decisions().some((d) => !d.allowed));
   readonly needsConfirm = computed(() => this.decisions().some((d) => d.requiresConfirmation));
+  /** Perros de los paseos que la persona tiene aún abiertos (aviso antes de iniciar otro). */
+  readonly openWalkNames = computed(() =>
+    this.store
+      .myActiveWalks()
+      .flatMap((w) => w.dogs.map((d) => d.name))
+      .join(', '),
+  );
   readonly selectedDogs = computed(() =>
     this.store.dogs().filter((d) => this.selected().has(d.id)),
   );

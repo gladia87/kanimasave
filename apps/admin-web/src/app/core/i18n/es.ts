@@ -82,6 +82,7 @@ export const es = {
   'shell.live': 'En vivo',
   'shell.reconnecting': 'Reconectando…',
   'shell.updated': 'Act. {time}',
+  'shell.newIncident': 'Nueva incidencia: {title}',
   'shell.dogsChip': '{count} perros',
   'shell.walkersChip': '{count} paseantes',
   'shell.alertsChip': '{count} alertas',
@@ -210,6 +211,9 @@ export const es = {
   'walk.confirmWarnings':
     'Confirmo que puedo sacar a estos perros (quedará registrado en auditoría).',
   'walk.started': 'Paseo iniciado: {names}',
+  'walk.openWalkWarning':
+    'Ya tienes abierto un paseo con {names}, deberías cerrarlo antes de iniciar un nuevo paseo. ¿Seguro que quieres iniciar un nuevo paseo de todas formas?',
+  'walk.startAnyway': 'Iniciar de todas formas',
   'walk.finished': 'Paseo finalizado ({mins} min)',
   'walk.startInfo': 'Inicio {time} · {mins} min · {walker}',
   'walk.relievedQ': '¿Ha hecho necesidades {name}?',
@@ -508,7 +512,6 @@ export const es = {
   'alerts.follow': 'Hacer seguimiento',
   'alerts.followCreated': 'Tarea creada en Seguimientos',
   'alerts.viewTracking': 'Ver seguimiento · {stage}',
-  'alerts.acknowledged': 'Alerta en curso',
   'alerts.resolved': 'Alerta resuelta',
   'alerts.resolveTitle': 'Marcar alerta como resuelta',
   'alerts.resolveNote': 'Nota de resolución',

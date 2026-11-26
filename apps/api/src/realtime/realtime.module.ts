@@ -10,7 +10,7 @@ import {
 import type { RealtimeEvent, RealtimeEventType } from '@kanimasave/shared';
 import { randomUUID } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
-import { config } from '../config.js';
+import { config, sessionCookieName } from '../config.js';
 import type { AuthContext } from '../common/context.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -39,7 +39,8 @@ export class RealtimeGateway implements OnGatewayConnection {
   constructor(private readonly sessions: SessionGuard) {}
 
   async handleConnection(socket: Socket): Promise<void> {
-    const token = parseCookies(socket.handshake.headers.cookie)[config.cookie.name];
+    const app = (socket.handshake.auth as { app?: string } | undefined)?.app;
+    const token = parseCookies(socket.handshake.headers.cookie)[sessionCookieName(app)];
     const origin = socket.handshake.headers.origin;
     if (origin && !config.corsOrigins.includes(origin)) return void socket.disconnect(true);
     const auth = token

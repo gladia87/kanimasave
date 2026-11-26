@@ -2,7 +2,7 @@ import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/com
 import { Reflector } from '@nestjs/core';
 import { permissionsForRoles, type Role } from '@kanimasave/shared';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { config } from '../config.js';
+import { config, sessionCookieName } from '../config.js';
 import { IS_PUBLIC, type AuthContext, type KanimaSaveRequest, type CenterAccess } from '../common/context.js';
 import { Errors } from '../common/errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -34,7 +34,9 @@ export class SessionGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    const token = (req.cookies as Record<string, string> | undefined)?.[config.cookie.name];
+    const token = (req.cookies as Record<string, string> | undefined)?.[
+      sessionCookieName(req.header('x-client-app'))
+    ];
     const auth = token ? await this.resolve(token, req) : null;
     if (auth) req.auth = auth;
     if (isPublic) return true;

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Module, Post, Req, Res } from '@nestjs
 import { Throttle } from '@nestjs/throttler';
 import { IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import type { Response } from 'express';
-import { config } from '../config.js';
+import { config, sessionCookieName } from '../config.js';
 import { Ctx, Public, type AuthContext, type KanimaSaveRequest } from '../common/context.js';
 import { Errors } from '../common/errors.js';
 import { AuthService } from './auth.service.js';
@@ -40,8 +40,13 @@ class ChangePasswordDto {
 const authLimit = (n: number) => () => Number(process.env['AUTH_RATE_LIMIT'] ?? n);
 
 /** Cookie de sesión (httpOnly) tras un login correcto. */
-export function setSessionCookie(res: Response, token: string, expiresAt: Date): void {
-  res.cookie(config.cookie.name, token, {
+export function setSessionCookie(
+  req: KanimaSaveRequest,
+  res: Response,
+  token: string,
+  expiresAt: Date,
+): void {
+  res.cookie(sessionCookieName(req.header('x-client-app')), token, {
     httpOnly: true,
     secure: config.cookie.secure,
     sameSite: 'lax',
@@ -78,15 +83,22 @@ export class AuthController {
       deviceId: deviceId && /^[0-9a-f-]{36}$/i.test(deviceId) ? deviceId : null,
       requestId: req.requestId,
     });
-    setSessionCookie(res, token, expiresAt);
+    setSessionCookie(req, res, token, expiresAt);
     return { ok: true, expiresAt: expiresAt.toISOString() };
   }
 
   @Post('logout')
   @HttpCode(200)
-  async logout(@Ctx() ctx: AuthContext, @Res({ passthrough: true }) res: Response) {
+  async logout(
+    @Ctx() ctx: AuthContext,
+    @Req() req: KanimaSaveRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     await this.auth.logout(ctx);
-    res.clearCookie(config.cookie.name, { path: '/', domain: config.cookie.domain });
+    res.clearCookie(sessionCookieName(req.header('x-client-app')), {
+      path: '/',
+      domain: config.cookie.domain,
+    });
     return { ok: true };
   }
 

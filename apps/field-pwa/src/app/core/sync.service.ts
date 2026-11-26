@@ -42,6 +42,8 @@ export class SyncEngine {
   readonly lastError = signal<SyncError | null>(null);
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private failures = 0;
+  /** Un único reintento inmediato tras recuperar el token CSRF (evita bucles). */
+  private csrfRetried = false;
 
   readonly mine = computed(() =>
     this.ops().filter((o) => o.actorId === this.session.meta()?.userId),
@@ -128,12 +130,26 @@ export class SyncEngine {
       }
       await this.uploadEvidence(meta.userId, meta.centerId);
       this.failures = 0;
+      this.csrfRetried = false;
       this.lastError.set(null);
       this.lastSyncAt.set(new Date().toISOString());
       await this.store.downloadCatalog().catch(() => undefined);
       await this.store.refreshIncidents().catch(() => undefined);
     } catch (e) {
       const err = e as ApiError;
+      // Token CSRF desfasado respecto a la cookie (p. ej. la sesión se renovó en otra pestaña):
+      // se vuelve a pedir la sesión y se reintenta enseguida en lugar de quedar atascado.
+      if (err.code === 'CSRF_INVALID' && !this.csrfRetried) {
+        this.csrfRetried = true;
+        const recovered = await this.session
+          .refreshMe(meta.centerId)
+          .then(() => true)
+          .catch(() => false);
+        if (recovered) {
+          setTimeout(() => void this.run(), 0); // tras el `finally` que libera `running`
+          return;
+        }
+      }
       if (err.status === 401)
         this.lastError.set({ code: 'SYNC_SESSION_EXPIRED', message: err.message });
       else if (err.code === 'DEVICE_NOT_AUTHORIZED')
@@ -198,6 +214,7 @@ export class SyncEngine {
             ownerId: ev.incidentId,
             mimeType: ev.mimeType,
             size: ev.blob.size,
+            caption: ev.caption || undefined,
           },
         });
         const put = await fetch(prep.uploadUrl, {

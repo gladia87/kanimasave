@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { createHash, randomUUID } from 'node:crypto';
 import * as Minio from 'minio';
 import sharp from 'sharp';
@@ -8,6 +9,7 @@ import { Errors } from '../common/errors.js';
 import { AccessService } from '../access/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.module.js';
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp']);
@@ -43,6 +45,7 @@ export class MediaService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly moduleRef: ModuleRef,
   ) {
     this.client = new Minio.Client({
       endPoint: config.s3.endPoint,
@@ -177,7 +180,13 @@ export class MediaService implements OnModuleInit {
 
   async prepare(
     ctx: AuthContext,
-    dto: { ownerType: OwnerType; ownerId: string; mimeType: string; size: number },
+    dto: {
+      ownerType: OwnerType;
+      ownerId: string;
+      mimeType: string;
+      size: number;
+      caption?: string;
+    },
   ) {
     const video = dto.ownerType === 'INCIDENT' && VIDEO_MIME.has(dto.mimeType);
     if (!video && !ALLOWED_MIME.has(dto.mimeType))
@@ -208,6 +217,7 @@ export class MediaService implements OnModuleInit {
         objectKey: key,
         mimeType: dto.mimeType,
         size: dto.size,
+        caption: (dto.ownerType === 'INCIDENT' && dto.caption?.trim()) || null,
         uploadedById: ctx.user.id,
         status: 'PENDING',
       },
@@ -293,6 +303,7 @@ export class MediaService implements OnModuleInit {
         );
       }
     });
+    if (asset.ownerType === 'INCIDENT' && asset.centerId) this.notifyIncident(asset.centerId, asset.ownerId);
     return { assetId: asset.id };
   }
 
@@ -353,7 +364,16 @@ export class MediaService implements OnModuleInit {
         tx,
       );
     });
+    if (asset.centerId) this.notifyIncident(asset.centerId, asset.ownerId);
     return { assetId: asset.id };
+  }
+
+  /**
+   * Aviso en vivo a la plataforma de que una incidencia tiene evidencia nueva. `RealtimeService` se
+   * resuelve al usarlo (no en el constructor): realtime → auth → media forman un ciclo de imports ES.
+   */
+  private notifyIncident(centerId: string, incidentId: string): void {
+    this.moduleRef.get(RealtimeService, { strict: false }).emit(centerId, 'incident.updated', incidentId);
   }
 
   /** Valida el contenido REAL (no la extensión), re-codifica a WebP sin metadatos y crea miniatura. */
@@ -463,6 +483,7 @@ export class MediaService implements OnModuleInit {
           size: a.size,
           thumbUrl: video ? null : await this.sign(a.thumbKey ?? a.objectKey),
           fullUrl: await this.sign(a.objectKey),
+          caption: a.caption,
           uploadedBy: u ? { id: u.id, displayName: `${u.firstName} ${u.lastName}` } : null,
           createdAt: a.createdAt.toISOString(),
         };

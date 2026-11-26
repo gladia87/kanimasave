@@ -8,7 +8,7 @@ import {
   type SceneSnapshotDto,
   type WalkGroupDto,
 } from '@kanimasave/shared';
-import { debounceTime } from 'rxjs';
+import { Subject, debounceTime } from 'rxjs';
 import { Api } from './api.service';
 import { Realtime } from './realtime.service';
 import { Session } from './session.service';
@@ -33,6 +33,12 @@ export class CenterStore {
   readonly lastUpdated = signal<Date | null>(null);
   /** Se incrementa con cada cambio en vivo: las vistas pueden reaccionar y recargar sus datos. */
   readonly revision = signal(0);
+  /**
+   * Alertas abiertas que no estaban en el refresco anterior del mismo centro (llegadas en vivo,
+   * p. ej. una incidencia notificada desde la app de campo). No emite en la primera carga.
+   */
+  readonly newAlerts$ = new Subject<AlertDto[]>();
+  private seenAlerts: { centerId: string; ids: Set<string> } | null = null;
 
   readonly alerts = computed<AlertDto[]>(() => this.scene()?.alerts ?? []);
   readonly criticalAlerts = computed(() =>
@@ -81,6 +87,7 @@ export class CenterStore {
       this.center.set(center);
       this.periodKey = this.currentPeriod();
       this.scene.set(scene);
+      this.detectNewAlerts(centerId, scene.alerts);
       this.summary.set(summary);
       this.activeWalks.set(walks);
       this.error.set(null);
@@ -91,5 +98,13 @@ export class CenterStore {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private detectNewAlerts(centerId: string, alerts: AlertDto[]): void {
+    const prev = this.seenAlerts;
+    this.seenAlerts = { centerId, ids: new Set(alerts.map((a) => a.id)) };
+    if (!prev || prev.centerId !== centerId) return;
+    const fresh = alerts.filter((a) => !prev.ids.has(a.id));
+    if (fresh.length) this.newAlerts$.next(fresh);
   }
 }

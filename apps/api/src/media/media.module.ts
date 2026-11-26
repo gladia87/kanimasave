@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Global, Module, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { IsIn, IsInt, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { Ctx, type AuthContext } from '../common/context.js';
 import { MediaService, type OwnerType } from './media.service.js';
 
@@ -8,6 +8,8 @@ class PrepareUploadDto {
   @IsUUID() ownerId!: string;
   @IsString() mimeType!: string;
   @IsInt() @Min(1) @Max(2 * 1024 * 1024 * 1024) size!: number;
+  /** Pie de foto (solo evidencias de incidencias). */
+  @IsOptional() @IsString() @MaxLength(300) caption?: string;
 }
 
 class CompleteUploadDto {

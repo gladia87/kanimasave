@@ -26,7 +26,14 @@ export async function createApp(): Promise<NestExpressApplication> {
   app.enableCors({
     origin: config.corsOrigins,
     credentials: true,
-    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'X-Device-Id', 'X-Request-Id'],
+    allowedHeaders: [
+      'Content-Type',
+      'X-CSRF-Token',
+      'Idempotency-Key',
+      'X-Device-Id',
+      'X-Request-Id',
+      'X-Client-App',
+    ],
     exposedHeaders: ['X-Request-Id', 'Content-Disposition'],
   });
   app.setGlobalPrefix('api/v1');
