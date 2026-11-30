@@ -6,6 +6,7 @@ import { config, sessionCookieName } from '../config.js';
 import { Ctx, Public, type AuthContext, type KanimaSaveRequest } from '../common/context.js';
 import { Errors } from '../common/errors.js';
 import { AuthService } from './auth.service.js';
+import { BootstrapAdminService } from './bootstrap-admin.service.js';
 import { SessionGuard } from './session.guard.js';
 
 class LoginDto {
@@ -132,8 +133,8 @@ export class AuthController {
 }
 
 @Module({
-  providers: [AuthService, SessionGuard],
+  providers: [AuthService, SessionGuard, BootstrapAdminService],
   controllers: [AuthController],
-  exports: [AuthService, SessionGuard],
+  exports: [AuthService, SessionGuard, BootstrapAdminService],
 })
 export class AuthModule {}

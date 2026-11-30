@@ -17,6 +17,7 @@ import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import type { Response } from 'express';
 import { AuthModule, setSessionCookie } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
+import { BootstrapAdminService } from '../auth/bootstrap-admin.service.js';
 import { safeEqual } from '../auth/session.guard.js';
 import { Ctx, Public, type AuthContext, type KanimaSaveRequest } from '../common/context.js';
 import { DomainError, Errors } from '../common/errors.js';
@@ -79,6 +80,7 @@ export class DevController {
   constructor(
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
+    private readonly bootstrapAdmin: BootstrapAdminService,
   ) {}
 
   /** ¿Está disponible el reinicio en este despliegue? (el menú solo muestra el botón si lo está). */
@@ -108,18 +110,22 @@ export class DevController {
     };
     this.job = job;
     this.log.warn(`Reinicio de datos demo solicitado por ${ctx.user.username}`);
-    runSeed(this.log).then(
-      () => {
-        job.status = 'done';
-        job.finishedAt = Date.now();
-        this.log.warn(`Reinicio de datos demo completado en ${this.seconds(job)} s`);
-      },
-      (e: Error) => {
-        job.status = 'failed';
-        job.finishedAt = Date.now();
-        this.log.error(e.message);
-      },
-    );
+    // El seed vacía la tabla de usuarios: se recrea el administrador de despliegue (si lo hay) antes
+    // de dar el reinicio por terminado, para que el claim le devuelva su propia sesión.
+    runSeed(this.log)
+      .then(() => this.bootstrapAdmin.onApplicationBootstrap())
+      .then(
+        () => {
+          job.status = 'done';
+          job.finishedAt = Date.now();
+          this.log.warn(`Reinicio de datos demo completado en ${this.seconds(job)} s`);
+        },
+        (e: Error) => {
+          job.status = 'failed';
+          job.finishedAt = Date.now();
+          this.log.error(e.message);
+        },
+      );
     return { ticket: job.ticket };
   }
 

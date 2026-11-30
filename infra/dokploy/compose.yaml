@@ -63,6 +63,9 @@ services:
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-60}
       # Botón «Reiniciar datos de prueba» (solo ADMIN, borra TODO). Poner 'false' con datos reales.
       DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-true}
+      # Administrador de despliegue (opcional): se crea/actualiza al arrancar y tras el reinicio demo.
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       S3_ENDPOINT: minio
       S3_PORT: 9000
       S3_USE_SSL: 'false'

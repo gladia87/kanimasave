@@ -50,6 +50,14 @@ export const config = {
   },
   /** Botón «Reiniciar datos de prueba» (solo ADMIN). Activo salvo `DEMO_RESET_ENABLED=false`. */
   demoResetEnabled: process.env['DEMO_RESET_ENABLED'] !== 'false',
+  /**
+   * Administrador de despliegue (opcional): se crea o actualiza al arrancar y tras el reinicio demo.
+   * Ver `auth/bootstrap-admin.service.ts`. Sin las dos variables no hace nada.
+   */
+  bootstrapAdmin: {
+    username: process.env['BOOTSTRAP_ADMIN_USERNAME']?.trim() || null,
+    password: process.env['BOOTSTRAP_ADMIN_PASSWORD'] || null,
+  },
 };
 
 export const isProd = config.env === 'production';

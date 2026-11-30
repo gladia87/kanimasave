@@ -18,6 +18,9 @@ Esquema de despliegue de producción y staging (§10). Los valores marcados como
 | `S3_PUBLIC_URL`                           | `https://files.<dominio>`                              | Endpoint HTTPS para URLs firmadas                   |
 | `WEB_ORIGIN` / `PWA_ORIGIN`               | `https://panel.<dominio>` / `https://paseos.<dominio>` | CORS y comprobación de Origin                       |
 | `COOKIE_DOMAIN`                           | _(vacío)_                                              | Vacío = cookie del host. Ver §3                     |
+| `BOOTSTRAP_ADMIN_USERNAME` / `_PASSWORD`  | _(opcional)_                                           | Admin de despliegue: ver nota debajo                |
+
+**Administrador de despliegue.** Si se definen `BOOTSTRAP_ADMIN_USERNAME` y `BOOTSTRAP_ADMIN_PASSWORD`, la API garantiza al arrancar (y tras «Reiniciar datos de prueba») que ese usuario existe, está activo, tiene esa contraseña y el rol ADMIN en todos los centros activos. No aplica la política de contraseñas de la app (solo avisa en el log). Para retirarlo: quitar las variables y desactivar el usuario desde el panel.
 
 ## 2. Dominios y HTTPS (Traefik / Let's Encrypt de Dokploy)
 
