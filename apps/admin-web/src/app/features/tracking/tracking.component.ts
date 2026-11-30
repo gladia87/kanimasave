@@ -20,6 +20,7 @@ import { CenterStore } from '../../core/center-store.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { toast } from '../../core/ktui';
 import { Session } from '../../core/session.service';
+import { assigneeOptions } from '../../shared/assignees';
 import { fmtAgo, fmtDateTime } from '../../shared/format';
 import {
   EmptyStateComponent,
@@ -72,7 +73,12 @@ const STAGE_STYLE: Record<TrackingStage, { dot: string; bar: string; icon: strin
       />
     </cnp-page-header>
 
-    <div class="cnp-filter-bar mb-3" role="toolbar" [attr.aria-label]="'tracking.filtersLabel' | t">
+    <div
+      class="cnp-filter-bar mb-3"
+      role="toolbar"
+      [attr.aria-label]="'tracking.filtersLabel' | t"
+      data-tour="tracking-board"
+    >
       <span class="text-sm font-medium"
         ><i class="ki-filled ki-filter"></i> {{ 'common.filters' | t }}</span
       >
@@ -310,8 +316,8 @@ const STAGE_STYLE: Record<TrackingStage, { dot: string; bar: string; icon: strin
                     name="owner"
                   >
                     <option value="">{{ 'alerts.unassigned' | t }}</option>
-                    @for (u of people(); track u.id) {
-                      <option [value]="u.id">{{ u.displayName }}</option>
+                    @for (u of assignees(); track u.id) {
+                      <option [value]="u.id">{{ u.label }}</option>
                     }
                   </select>
                 </label>
@@ -474,6 +480,15 @@ export class TrackingComponent {
   readonly dropBefore = signal<string | null>(null);
 
   private readonly meId = computed(() => this.session.me()?.user?.id ?? null);
+  /** Opciones de responsable: «Yo (nombre)» primero y luego el resto del equipo. */
+  readonly assignees = computed(() => {
+    const id = this.meId();
+    return assigneeOptions(
+      this.people(),
+      id ? { id, name: this.session.displayName() } : null,
+      (name) => this.i18n.t('alerts.assignMe', { name }),
+    );
+  });
   readonly selected = computed(() => this.tasks().find((t) => t.id === this.selectedId()) ?? null);
   readonly activeCount = computed(() => this.tasks().filter((t) => t.stage !== 'DONE').length);
   readonly mineCount = computed(

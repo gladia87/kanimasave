@@ -503,6 +503,7 @@ export const es = {
   'alerts.locate': 'Ver en escena',
   'alerts.assign': 'Asignar…',
   'alerts.assignLabel': 'Asignar responsable',
+  'alerts.assignMe': 'Yo ({name})',
   'alerts.unassigned': 'Sin asignar',
   'alerts.resolve': 'Alerta Resuelta',
   'alerts.resolveIncident': 'Resolver',
@@ -912,6 +913,17 @@ export const es = {
   'dogCare.ateRatio': 'Ha comido en {ate} de {total} comprobaciones',
   'dogCare.tabFeeding': 'Alimentación',
   'dogCare.planChip': '{grams} g × {times}',
+  // Ayuda: menú de la cabecera e invitación (tutorial y FAQ en help.es.ts, carga diferida)
+  'nav.help': 'Ayuda',
+  'help.menu': 'Ayuda',
+  'help.menuTitle': 'Ayuda',
+  'help.menuHint': 'Aprenda a usar KanimaSave',
+  'help.startTour': 'Iniciar tutorial guiado',
+  'help.faqLink': 'Centro de ayuda y preguntas frecuentes',
+  'help.inviteTitle': '¿Primera vez en KanimaSave?',
+  'help.inviteText':
+    'Un recorrido guiado de unos 3 minutos le enseña lo esencial de la plataforma.',
+  'help.inviteLater': 'Ahora no',
 } as const;
 
 export type AppKey = keyof typeof es;

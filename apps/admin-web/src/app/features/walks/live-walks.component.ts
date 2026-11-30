@@ -55,7 +55,10 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
           </div>
         }
       </section>
-      <aside class="kt-card flex flex-col overflow-hidden xl:h-[calc(100vh-150px)]">
+      <aside
+        class="kt-card flex flex-col overflow-hidden xl:h-[calc(100vh-150px)]"
+        data-tour="live-list"
+      >
         <div class="kt-card-header">
           <h1 class="kt-card-title flex items-center gap-2">
             <span class="cnp-legend-dot bg-emerald-400"></span

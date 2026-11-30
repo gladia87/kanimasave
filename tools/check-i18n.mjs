@@ -19,9 +19,10 @@ const DOMAIN = {
   es: 'packages/shared/src/i18n/domain.es.ts',
   ca: 'packages/shared/src/i18n/domain.ca.ts',
 };
+/** `parts`: catálogos adicionales de carga diferida (`<parte>.es.ts` / `<parte>.ca.ts`). */
 const APPS = [
-  { name: 'admin-web', src: 'apps/admin-web/src/app', catalogDir: 'core/i18n' },
-  { name: 'field-pwa', src: 'apps/field-pwa/src/app', catalogDir: 'core/i18n' },
+  { name: 'admin-web', src: 'apps/admin-web/src/app', catalogDir: 'core/i18n', parts: ['help'] },
+  { name: 'field-pwa', src: 'apps/field-pwa/src/app', catalogDir: 'core/i18n', parts: [] },
 ];
 /** Palabras que no se traducen (marca, unidades, siglas idénticas en ambos idiomas). */
 const ALLOWED_TEXT = new Set([
@@ -97,9 +98,21 @@ function visibleText(tpl) {
     .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, '\n');
 }
 
+/** Catálogo de la app en un idioma: el principal más sus partes de carga diferida. */
+function appCatalog(app, lang) {
+  const out = parseCatalog(`${app.src}/${app.catalogDir}/${lang}.ts`);
+  for (const part of app.parts) {
+    for (const [k, v] of parseCatalog(`${app.src}/${app.catalogDir}/${part}.${lang}.ts`)) {
+      if (out.has(k)) report(app.name, `clave duplicada en ${part}.${lang}.ts: ${k}`);
+      out.set(k, v);
+    }
+  }
+  return out;
+}
+
 for (const app of APPS) {
-  const es = parseCatalog(`${app.src}/${app.catalogDir}/es.ts`);
-  const ca = parseCatalog(`${app.src}/${app.catalogDir}/ca.ts`);
+  const es = appCatalog(app, 'es');
+  const ca = appCatalog(app, 'ca');
   checkParity(app.name, es, ca);
   const known = new Set([...es.keys(), ...domainEs.keys()]);
   const prefixes = new Set([...known].map((k) => k.split('.')[0]));
@@ -108,7 +121,7 @@ for (const app of APPS) {
 
   for (const file of walk(join(ROOT, app.src))) {
     if (file.includes(app.catalogDir.replace('/', '\\')) || file.includes(app.catalogDir)) {
-      if (/[\\/](es|ca)\.ts$/.test(file)) continue;
+      if (/[\\/](?:\w+\.)?(es|ca)\.ts$/.test(file)) continue;
     }
     const rel = relative(ROOT, file).replaceAll('\\', '/');
     const src = readFileSync(file, 'utf8');

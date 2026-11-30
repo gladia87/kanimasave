@@ -54,7 +54,7 @@ packages/shared ← reglas de negocio y contratos
 
 Principios: el servidor es la fuente de verdad y aplica permisos; el WebSocket solo notifica; la PWA es offline-first con cola idempotente; la escena 3D **representa** el estado registrado y nunca afirma una localización (no hay GPS).
 
-Documentación: [ADRs](docs/adr) · [Runbooks](docs/runbooks) · [Despliegue Dokploy](infra/dokploy/README.md) · [OpenAPI](docs/api/openapi.json)
+Documentación: [Guía de uso](docs/guia-de-uso.md) · [Tutorial guiado](docs/tutorial-guiado.md) · [ADRs](docs/adr) · [Runbooks](docs/runbooks) · [Despliegue Dokploy](infra/dokploy/README.md) · [OpenAPI](docs/api/openapi.json)
 
 ## Producción
 

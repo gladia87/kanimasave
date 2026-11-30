@@ -18,6 +18,7 @@ import { interiorRoute } from '../../shared/scene/interior-route';
 import { SelectionCardComponent } from '../../shared/scene/selection-card.component';
 import { AvatarComponent, SeverityBadgeComponent } from '../../shared/ui/ui';
 import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
+import { GuidedTour } from '../../core/tour/guided-tour.service';
 
 /** Dashboard general (§7.3.1): KPIs, recinto 3D integrado, actividad en directo y filtros. */
 @Component({
@@ -34,7 +35,30 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = store.summary();
-    <div class="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    @if (tour.shouldInvite()) {
+      <div
+        class="kt-card mb-3 flex flex-row flex-wrap items-center gap-3 border-primary/40 bg-primary/5 p-3 no-print"
+        role="region"
+        [attr.aria-label]="'help.inviteTitle' | t"
+        data-testid="tour-invite"
+      >
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
+          ><i class="ki-filled ki-rocket text-xl"></i
+        ></span>
+        <div class="min-w-0 grow">
+          <div class="text-sm font-semibold">{{ 'help.inviteTitle' | t }}</div>
+          <div class="text-xs text-muted-foreground">{{ 'help.inviteText' | t }}</div>
+        </div>
+        <button type="button" class="kt-btn kt-btn-ghost kt-btn-sm" (click)="tour.dismissInvite()">
+          {{ 'help.inviteLater' | t }}
+        </button>
+        <button type="button" class="kt-btn kt-btn-primary kt-btn-sm" (click)="startTour()">
+          <i class="ki-filled ki-rocket"></i>{{ 'help.startTour' | t }}
+        </button>
+      </div>
+    }
+    <div class="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" data-tour="dash-kpis">
       <div class="kt-card p-3">
         <div class="text-xs text-muted-foreground">{{ 'dash.kpiPresent' | t }}</div>
         <div class="text-2xl font-bold">{{ s?.dogsPresent ?? '—' }}</div>
@@ -64,7 +88,11 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
     </div>
 
     <div class="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_360px]">
-      <section class="cnp-scene-frame h-[62vh] min-h-[420px]" [attr.aria-label]="'dash.scene' | t">
+      <section
+        class="cnp-scene-frame h-[62vh] min-h-[420px]"
+        [attr.aria-label]="'dash.scene' | t"
+        data-tour="dash-scene"
+      >
         <cnp-scene-canvas
           [snapshot]="store.scene()"
           mode="overview"
@@ -89,6 +117,7 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
       <aside
         class="kt-card flex flex-col overflow-hidden xl:h-[62vh] xl:min-h-[420px]"
         [attr.aria-label]="'dash.live' | t"
+        data-tour="dash-live"
       >
         <div class="kt-card-header min-h-12">
           <h2 class="kt-card-title flex items-center gap-2">
@@ -164,7 +193,12 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
       </aside>
     </div>
 
-    <div class="cnp-filter-bar mt-3" role="toolbar" [attr.aria-label]="'dash.filtersLabel' | t">
+    <div
+      class="cnp-filter-bar mt-3"
+      role="toolbar"
+      [attr.aria-label]="'dash.filtersLabel' | t"
+      data-tour="dash-filters"
+    >
       <span class="flex items-center gap-1.5 text-sm font-medium"
         ><i class="ki-filled ki-filter"></i>{{ 'common.filters' | t }}</span
       >
@@ -210,6 +244,7 @@ export class DashboardComponent {
   readonly store = inject(CenterStore);
   readonly session = inject(Session);
   readonly dialogs = inject(WalkDialogs);
+  readonly tour = inject(GuidedTour);
   readonly filter = signal<SceneFilter>('ALL');
   readonly pick = signal<ScenePick | null>(null);
   private readonly router = inject(Router);
@@ -265,6 +300,10 @@ export class DashboardComponent {
     const route = interiorRoute(p);
     if (route) void this.router.navigate([route]);
     else this.pick.set(p);
+  }
+
+  startTour(): void {
+    void this.tour.start();
   }
 
   selectDog(id: string): void {

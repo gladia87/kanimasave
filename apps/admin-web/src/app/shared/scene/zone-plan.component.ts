@@ -223,11 +223,17 @@ export class ZonePlanComponent {
     return s.locations
       .filter((l) => l.type === 'BOX')
       .sort((a, b) => collator.compare(a.code, b.code))
-      .map((l) => ({
-        ...l,
-        alert: alerted.has(l.sceneKey),
-        dogs: s.dogs.filter((d) => d.boxCode === l.code),
-      }));
+      .map((l) => {
+        const dogs = s.dogs.filter((d) => d.boxCode === l.code);
+        return {
+          ...l,
+          // Igual que la escena 3D: un perro «Necesita atención» marca su box aunque la alerta no lo nombre.
+          alert:
+            (!!l.sceneKey && alerted.has(l.sceneKey)) ||
+            dogs.some((d) => d.sceneState === 'NEEDS_ATTENTION'),
+          dogs,
+        };
+      });
   });
 
   readonly unplaced = computed(() => (this.snapshot()?.dogs ?? []).filter((d) => !d.boxCode));

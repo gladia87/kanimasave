@@ -91,7 +91,7 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
 
     <div class="kt-card">
       <div class="kt-card-header flex-wrap gap-2 no-print">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2" data-tour="board-filters">
           <div class="kt-input w-64">
             <i class="ki-filled ki-magnifier"></i
             ><input
@@ -141,7 +141,11 @@ import { WalkDialogs } from '../../shared/walks/walk-dialogs.component';
         }
       </div>
       <div class="kt-card-table overflow-x-auto">
-        <table class="kt-table print-table" [attr.aria-label]="'board.tableLabel' | t">
+        <table
+          class="kt-table print-table"
+          [attr.aria-label]="'board.tableLabel' | t"
+          data-tour="board-table"
+        >
           <thead>
             <tr>
               <th class="w-10 no-print">

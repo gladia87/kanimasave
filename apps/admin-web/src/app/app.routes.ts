@@ -1,7 +1,9 @@
+import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
 
 /** `title` de cada ruta es una clave de traducción (ver I18nTitleStrategy). */
 import { authGuard, permissionGuard } from './core/guards';
+import { I18n } from './core/i18n/i18n.service';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -147,6 +149,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/settings.component').then((m) => m.SettingsComponent),
         title: 'nav.settings',
+      },
+      {
+        path: 'ayuda',
+        loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent),
+        // Textos de ayuda y FAQ: catálogo aparte, descargado al entrar.
+        resolve: { help: () => inject(I18n).loadHelp() },
+        title: 'nav.help',
       },
       {
         path: 'auditoria',

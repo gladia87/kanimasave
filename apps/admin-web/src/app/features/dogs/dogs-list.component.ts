@@ -40,20 +40,22 @@ import {
       [subtitle]="'common.dogsCount' | t: { count: rows().length }"
       icon="ki-abstract-26"
     >
-      @if (session.can('dog.import')) {
-        <a routerLink="/perros/importar" class="kt-btn kt-btn-outline"
-          ><i class="ki-filled ki-file-up"></i>{{ 'dogs.import' | t }}</a
-        >
-      }
-      @if (session.can('dog.write')) {
-        <a routerLink="/perros/nuevo" class="kt-btn kt-btn-primary"
-          ><i class="ki-filled ki-plus"></i>{{ 'dogs.new' | t }}</a
-        >
-      }
+      <span class="flex flex-wrap items-center gap-2" data-tour="dogs-actions">
+        @if (session.can('dog.import')) {
+          <a routerLink="/perros/importar" class="kt-btn kt-btn-outline"
+            ><i class="ki-filled ki-file-up"></i>{{ 'dogs.import' | t }}</a
+          >
+        }
+        @if (session.can('dog.write')) {
+          <a routerLink="/perros/nuevo" class="kt-btn kt-btn-primary"
+            ><i class="ki-filled ki-plus"></i>{{ 'dogs.new' | t }}</a
+          >
+        }
+      </span>
     </cnp-page-header>
     <div class="kt-card">
       <div class="kt-card-header flex-wrap gap-2">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2" data-tour="dogs-filters">
           <div class="kt-input w-64">
             <i class="ki-filled ki-magnifier"></i
             ><input

@@ -22,6 +22,7 @@ import { CenterStore } from '../../core/center-store.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { toast } from '../../core/ktui';
 import { Session } from '../../core/session.service';
+import { assigneeOptions } from '../../shared/assignees';
 import { fmtAgo, fmtDateTime } from '../../shared/format';
 import { ResolveAlertModalComponent } from '../../shared/alerts/resolve-alert-modal.component';
 import { SceneCanvasComponent } from '../../shared/scene/scene-canvas.component';
@@ -60,7 +61,10 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
           (picked)="onPick($event)"
         />
       </section>
-      <aside class="flex flex-col gap-3 xl:h-[calc(100vh-200px)] xl:overflow-y-auto">
+      <aside
+        class="flex flex-col gap-3 xl:h-[calc(100vh-200px)] xl:overflow-y-auto"
+        data-tour="alerts-list"
+      >
         @if (selectedCount()) {
           <div
             class="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-primary/60 bg-card px-3 py-2 shadow-lg"
@@ -212,8 +216,8 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
                         [attr.aria-label]="'alerts.assignLabel' | t"
                       >
                         <option value="">{{ 'alerts.assign' | t }}</option>
-                        @for (u of people(); track u.id) {
-                          <option [value]="u.id">{{ u.displayName }}</option>
+                        @for (u of assignees(); track u.id) {
+                          <option [value]="u.id">{{ u.label }}</option>
                         }
                       </select>
                     }
@@ -363,7 +367,12 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
         }
       </aside>
     </div>
-    <div class="cnp-filter-bar mt-3" role="toolbar" [attr.aria-label]="'alerts.filtersLabel' | t">
+    <div
+      class="cnp-filter-bar mt-3"
+      role="toolbar"
+      [attr.aria-label]="'alerts.filtersLabel' | t"
+      data-tour="alerts-filters"
+    >
       <span class="text-sm font-medium"
         ><i class="ki-filled ki-filter"></i> {{ 'common.filters' | t }}</span
       >
@@ -401,8 +410,8 @@ type View = 'OPEN' | 'CRITICAL' | 'PENDING' | 'RESOLVED';
           >{{ 'alerts.followAssignee' | t }}
           <select class="kt-select" [(ngModel)]="followAssignee" name="fas">
             <option value="">{{ 'alerts.assign' | t }}</option>
-            @for (u of people(); track u.id) {
-              <option [value]="u.id">{{ u.displayName }}</option>
+            @for (u of assignees(); track u.id) {
+              <option [value]="u.id">{{ u.label }}</option>
             }
           </select>
         </label>
@@ -537,6 +546,15 @@ export class AlertsComponent {
   /** Fotos de evidencia desplegadas por incidencia (URLs firmadas de corta duración). */
   readonly evidence = signal<ReadonlyMap<string, IncidentEvidenceDto[]>>(new Map());
   readonly people = signal<UserListItemDto[]>([]);
+  /** Opciones de «Asignar…»: «Yo (nombre)» primero y luego el resto del equipo. */
+  readonly assignees = computed(() => {
+    const u = this.session.me()?.user;
+    return assigneeOptions(
+      this.people(),
+      u ? { id: u.id, name: this.session.displayName() } : null,
+      (name) => this.i18n.t('alerts.assignMe', { name }),
+    );
+  });
   /** Alerta cuyo seguimiento se está creando (evita dobles pulsaciones). */
   readonly following = signal<string | null>(null);
   /** Alerta sin responsable para la que se está eligiendo persona antes de hacer seguimiento. */

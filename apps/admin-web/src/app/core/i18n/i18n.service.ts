@@ -15,6 +15,7 @@ import {
 import { SCENE_STRINGS_ES, type SceneStrings } from '@kanimasave/scene/strings';
 import { setFormatLocale } from '../../shared/format';
 import { es, type AppKey } from './es';
+import type { HelpKey } from './help.es';
 
 const STORAGE_KEY = 'kanimasave.locale';
 /**
@@ -24,15 +25,32 @@ const STORAGE_KEY = 'kanimasave.locale';
 const catalogs: Record<Locale, Catalog> = { es: { ...domainEs, ...es }, ca: {} };
 const translate = createTranslator(catalogs);
 let caLoading: Promise<void> | null = null;
+/** Textos del tutorial guiado y del centro de ayuda (largos): se descargan al pedirlos. */
+let helpRequested = false;
+const helpLoading: Partial<Record<Locale, Promise<void>>> = {};
 
 function loadCatalog(l: Locale): Promise<void> {
   if (l !== 'ca') return Promise.resolve();
   caLoading ??= Promise.all([import('./ca'), import('@kanimasave/shared/i18n/domain.ca')]).then(
     ([app, domain]) => {
-      catalogs.ca = { ...domain.domainCa, ...app.ca };
+      catalogs.ca = { ...catalogs.ca, ...domain.domainCa, ...app.ca };
     },
   );
   return caLoading;
+}
+
+/** Incorpora al catálogo los textos de ayuda del idioma (el castellano siempre, como respaldo). */
+function loadHelpCatalog(l: Locale): Promise<void> {
+  helpLoading.es ??= import('./help.es').then((m) => {
+    Object.assign(catalogs.es, m.helpEs);
+  });
+  if (l === 'ca')
+    helpLoading.ca ??= Promise.all([helpLoading.es, loadCatalog('ca'), import('./help.ca')]).then(
+      ([, , m]) => {
+        Object.assign(catalogs.ca, m.helpCa);
+      },
+    );
+  return Promise.all([helpLoading.es, helpLoading[l]]).then(() => undefined);
 }
 
 function initialLocale(): Locale {
@@ -46,7 +64,7 @@ function initialLocale(): Locale {
 }
 
 /** Clave existente en el catálogo de la app o en el de dominio (comprobada por TypeScript). */
-export type TKey = AppKey | DomainKey;
+export type TKey = AppKey | DomainKey | HelpKey;
 
 /**
  * Traducción en caliente (castellano y catalán) basada en signals: al cambiar el idioma se
@@ -79,9 +97,19 @@ export class I18n {
     void this.switchTo(l);
   }
 
+  /**
+   * Descarga los textos del tutorial guiado y del centro de ayuda (resolver de `/ayuda` y antes de
+   * iniciar el tutorial). Una vez pedidos, se cargan también al cambiar de idioma.
+   */
+  loadHelp(): Promise<void> {
+    helpRequested = true;
+    return loadHelpCatalog(this.locale());
+  }
+
   private async switchTo(l: Locale): Promise<void> {
     try {
       await loadCatalog(l);
+      if (helpRequested) await loadHelpCatalog(l);
     } catch {
       return; // sin red y sin caché: se mantiene el idioma actual
     }

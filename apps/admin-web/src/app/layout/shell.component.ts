@@ -23,6 +23,7 @@ import { Api, ApiError } from '../core/api.service';
 import { toast } from '../core/ktui';
 import { AvatarComponent, ModalComponent } from '../shared/ui/ui';
 import { WalkDialogsComponent } from '../shared/walks/walk-dialogs.component';
+import { GuidedTour } from '../core/tour/guided-tour.service';
 
 interface NavItem {
   path: string;
@@ -31,9 +32,11 @@ interface NavItem {
   perm?: Permission;
   badge?: 'alerts';
   exact?: boolean;
+  /** Ancla del tutorial guiado (`data-tour`). */
+  tour?: string;
 }
 
-const NAV: { heading?: TKey; items: NavItem[] }[] = [
+const NAV: { heading?: TKey; tour?: string; items: NavItem[] }[] = [
   {
     items: [
       { path: '/', label: 'nav.overview', icon: 'ki-home-3', exact: true },
@@ -43,12 +46,13 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
   },
   {
     heading: 'nav.facility',
+    tour: 'nav-group-facility',
     items: [
       { path: '/perros', label: 'nav.dogs', icon: 'ki-abstract-26' },
-      { path: '/boxes', label: 'nav.boxes', icon: 'ki-home-2' },
-      { path: '/veterinaria', label: 'nav.vet', icon: 'ki-pulse' },
-      { path: '/comedor', label: 'nav.dining', icon: 'ki-coffee' },
-      { path: '/limpieza', label: 'nav.cleaning', icon: 'ki-brush' },
+      { path: '/boxes', label: 'nav.boxes', icon: 'ki-home-2', tour: 'nav-boxes' },
+      { path: '/veterinaria', label: 'nav.vet', icon: 'ki-pulse', tour: 'nav-vet' },
+      { path: '/comedor', label: 'nav.dining', icon: 'ki-coffee', tour: 'nav-dining' },
+      { path: '/limpieza', label: 'nav.cleaning', icon: 'ki-brush', tour: 'nav-cleaning' },
       {
         path: '/alertas',
         label: 'nav.alerts',
@@ -60,17 +64,40 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
   },
   {
     heading: 'nav.management',
+    tour: 'nav-group-management',
     items: [
-      { path: '/personas', label: 'nav.team', icon: 'ki-people', perm: 'walk.read.all' },
-      { path: '/informes', label: 'nav.reports', icon: 'ki-chart-simple', perm: 'reports.read' },
+      {
+        path: '/personas',
+        label: 'nav.team',
+        icon: 'ki-people',
+        perm: 'walk.read.all',
+        tour: 'nav-team',
+      },
+      {
+        path: '/informes',
+        label: 'nav.reports',
+        icon: 'ki-chart-simple',
+        perm: 'reports.read',
+        tour: 'nav-reports',
+      },
       {
         path: '/configuracion',
         label: 'nav.settings',
         icon: 'ki-setting-2',
         perm: 'center.settings',
+        tour: 'nav-settings',
       },
-      { path: '/auditoria', label: 'nav.audit', icon: 'ki-shield-tick', perm: 'audit.read' },
+      {
+        path: '/auditoria',
+        label: 'nav.audit',
+        icon: 'ki-shield-tick',
+        perm: 'audit.read',
+        tour: 'nav-audit',
+      },
     ],
+  },
+  {
+    items: [{ path: '/ayuda', label: 'nav.help', icon: 'ki-question-2', tour: 'nav-help' }],
   },
 ];
 
@@ -99,6 +126,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
       [class.hidden]="!mobileNav()"
       [class.flex]="mobileNav()"
       id="sidebar"
+      data-tour="sidebar"
       [attr.aria-label]="'shell.mainNav' | t"
     >
       <div class="kt-sidebar-header flex items-center gap-2 px-5 shrink-0 h-(--header-height)">
@@ -121,7 +149,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
         <div class="kt-menu flex flex-col grow gap-1 ps-3 pe-1 w-full" role="list">
           @for (group of nav(); track $index) {
             @if (group.heading) {
-              <div class="kt-menu-item pt-3 pb-1">
+              <div class="kt-menu-item pt-3 pb-1" [attr.data-tour]="group.tour">
                 <span
                   class="kt-menu-heading uppercase text-[11px] font-semibold text-muted-foreground ps-2.5"
                   >{{ group.heading | t }}</span
@@ -134,6 +162,7 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
                 role="listitem"
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                [attr.data-tour]="item.tour"
               >
                 <a
                   class="kt-menu-link flex items-center grow gap-2.5 rounded-lg border border-transparent px-2.5 py-2 hover:bg-accent/60 kt-menu-item-active:bg-primary/12 kt-menu-item-active:border-primary/30"
@@ -221,7 +250,11 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
               <i class="ki-filled ki-menu text-xl"></i>
             </button>
             <!-- Selector de centro (KTUI dropdown) -->
-            <div data-kt-dropdown="true" data-kt-dropdown-placement="bottom-start">
+            <div
+              data-kt-dropdown="true"
+              data-kt-dropdown-placement="bottom-start"
+              data-tour="center-switch"
+            >
               <button
                 type="button"
                 data-kt-dropdown-toggle="true"
@@ -270,30 +303,86 @@ const NAV: { heading?: TKey; items: NavItem[] }[] = [
           </div>
           <div class="flex items-center gap-2">
             @if (store.summary(); as s) {
-              <span
-                class="cnp-kpi-chip cnp-kpi-chip--green hidden sm:inline-flex"
-                [title]="'shell.dogsPresent' | t"
-                ><i class="ki-filled ki-abstract-26"></i
-                >{{ 'shell.dogsChip' | t: { count: s.dogsPresent } }}</span
-              >
-              <span
-                class="cnp-kpi-chip cnp-kpi-chip--teal hidden sm:inline-flex"
-                [title]="'shell.walkersNow' | t"
-                ><i class="ki-filled ki-people"></i
-                >{{ 'shell.walkersChip' | t: { count: s.activeWalkers } }}</span
-              >
-              <a
-                routerLink="/alertas"
-                class="cnp-kpi-chip"
-                [class]="s.criticalAlerts ? 'cnp-kpi-chip--red' : 'cnp-kpi-chip--teal'"
-                [title]="'shell.openAlerts' | t"
-              >
-                <i class="ki-filled ki-notification-status"></i
-                >{{ 'shell.alertsChip' | t: { count: s.openAlerts } }}
-              </a>
+              <span class="flex items-center gap-2" data-tour="header-kpis">
+                <span
+                  class="cnp-kpi-chip cnp-kpi-chip--green hidden sm:inline-flex"
+                  [title]="'shell.dogsPresent' | t"
+                  ><i class="ki-filled ki-abstract-26"></i
+                  >{{ 'shell.dogsChip' | t: { count: s.dogsPresent } }}</span
+                >
+                <span
+                  class="cnp-kpi-chip cnp-kpi-chip--teal hidden sm:inline-flex"
+                  [title]="'shell.walkersNow' | t"
+                  ><i class="ki-filled ki-people"></i
+                  >{{ 'shell.walkersChip' | t: { count: s.activeWalkers } }}</span
+                >
+                <a
+                  routerLink="/alertas"
+                  class="cnp-kpi-chip"
+                  [class]="s.criticalAlerts ? 'cnp-kpi-chip--red' : 'cnp-kpi-chip--teal'"
+                  [title]="'shell.openAlerts' | t"
+                >
+                  <i class="ki-filled ki-notification-status"></i
+                  >{{ 'shell.alertsChip' | t: { count: s.openAlerts } }}
+                </a>
+              </span>
             }
+            <!-- Ayuda: tutorial guiado y preguntas frecuentes -->
+            <div
+              data-kt-dropdown="true"
+              data-kt-dropdown-placement="bottom-end"
+              data-tour="help-button"
+            >
+              <button
+                type="button"
+                data-kt-dropdown-toggle="true"
+                class="kt-btn kt-btn-icon kt-btn-ghost relative"
+                [attr.aria-label]="'help.menu' | t"
+                [title]="'help.menu' | t"
+                data-testid="help-menu"
+              >
+                <i class="ki-filled ki-question-2 text-lg"></i>
+                @if (tour.shouldInvite()) {
+                  <span
+                    class="absolute end-1.5 top-1.5 size-2 rounded-full bg-primary animate-pulse"
+                    aria-hidden="true"
+                  ></span>
+                }
+              </button>
+              <div data-kt-dropdown-menu="true" class="kt-dropdown-menu w-64 hidden">
+                <div class="px-3 py-2.5 border-b border-border">
+                  <div class="text-sm font-semibold">{{ 'help.menuTitle' | t }}</div>
+                  <div class="text-xs text-muted-foreground">{{ 'help.menuHint' | t }}</div>
+                </div>
+                <ul class="kt-dropdown-menu-sub">
+                  <li>
+                    <button
+                      type="button"
+                      class="kt-dropdown-menu-link w-full"
+                      data-kt-dropdown-dismiss="true"
+                      data-testid="start-tour"
+                      (click)="startTour()"
+                    >
+                      <i class="ki-filled ki-rocket text-primary"></i>{{ 'help.startTour' | t }}
+                    </button>
+                  </li>
+                  <li>
+                    <a
+                      class="kt-dropdown-menu-link"
+                      routerLink="/ayuda"
+                      data-kt-dropdown-dismiss="true"
+                      ><i class="ki-filled ki-message-question"></i>{{ 'help.faqLink' | t }}</a
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
             <!-- Usuario -->
-            <div data-kt-dropdown="true" data-kt-dropdown-placement="bottom-end">
+            <div
+              data-kt-dropdown="true"
+              data-kt-dropdown-placement="bottom-end"
+              data-tour="user-menu"
+            >
               <button
                 type="button"
                 data-kt-dropdown-toggle="true"
@@ -432,6 +521,7 @@ export class ShellComponent implements OnDestroy {
   readonly store = inject(CenterStore);
   readonly realtime = inject(Realtime);
   readonly i18n = inject(I18n);
+  readonly tour = inject(GuidedTour);
   readonly locales = LOCALES;
   readonly mobileNav = signal(false);
   private readonly api = inject(Api);
@@ -481,6 +571,10 @@ export class ShellComponent implements OnDestroy {
 
   time(d: Date): string {
     return fmtClock(d, true);
+  }
+
+  startTour(): void {
+    void this.tour.start();
   }
 
   setLocale(l: Locale): void {

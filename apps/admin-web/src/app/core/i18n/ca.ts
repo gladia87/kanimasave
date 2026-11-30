@@ -503,6 +503,7 @@ export const ca: Record<AppKey, string> = {
   'alerts.locate': 'Mostra a l’escena',
   'alerts.assign': 'Assigna…',
   'alerts.assignLabel': 'Assigna una persona responsable',
+  'alerts.assignMe': 'Jo ({name})',
   'alerts.unassigned': 'Sense assignar',
   'alerts.resolve': 'Alerta Resolta',
   'alerts.resolveIncident': 'Resol',
@@ -911,4 +912,14 @@ export const ca: Record<AppKey, string> = {
   'dogCare.ateRatio': 'Ha menjat en {ate} de {total} comprovacions',
   'dogCare.tabFeeding': 'Alimentació',
   'dogCare.planChip': '{grams} g × {times}',
+  // Ajuda: menú de la capçalera i invitació (tutorial i FAQ a help.ca.ts, càrrega diferida)
+  'nav.help': 'Ajuda',
+  'help.menu': 'Ajuda',
+  'help.menuTitle': 'Ajuda',
+  'help.menuHint': 'Apreneu a fer servir KanimaSave',
+  'help.startTour': 'Inicia el tutorial guiat',
+  'help.faqLink': 'Centre d’ajuda i preguntes freqüents',
+  'help.inviteTitle': 'Primera vegada a KanimaSave?',
+  'help.inviteText': 'Un recorregut guiat d’uns 3 minuts us ensenya l’essencial de la plataforma.',
+  'help.inviteLater': 'Ara no',
 };

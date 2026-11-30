@@ -157,6 +157,7 @@ export class AlertsService {
         })
       : [];
     const taskByAlert = new Map(tasks.map((t) => [t.alertId, { id: t.id, stage: t.stage }]));
+    const sceneKeyOf = await this.currentSceneKeys(alerts);
     return alerts.map((a) => {
       const u = a.assignedToId ? byId.get(a.assignedToId) : undefined;
       const r = a.resolvedById ? byId.get(a.resolvedById) : undefined;
@@ -169,7 +170,7 @@ export class AlertsService {
         entityType: a.entityType,
         entityId: a.entityId,
         dogId: a.dogId,
-        sceneKey: a.sceneKey,
+        sceneKey: sceneKeyOf(a),
         state: a.state,
         createdAt: a.createdAt.toISOString(),
         assignedTo: u ? { id: u.id, displayName: `${u.firstName} ${u.lastName}` } : null,
@@ -179,5 +180,43 @@ export class AlertsService {
         tracking: taskByAlert.get(a.id) ?? null,
       };
     });
+  }
+
+  /**
+   * El `sceneKey` se guarda al crear la alerta; si después el perro cambia de box (o no tenía box),
+   * el plano y la escena marcarían otro box o ninguno. Para alertas abiertas de un perro cuyo
+   * `sceneKey` era el de su box (o vacío) se devuelve el box donde está ahora. Se respeta un
+   * `sceneKey` que no sea de box (p. ej. un edificio elegido en una alerta manual) y el de las
+   * alertas resueltas (dónde ocurrió).
+   */
+  private async currentSceneKeys(alerts: Alert[]): Promise<(a: Alert) => string | null> {
+    const open = alerts.filter((a) => a.dogId && a.state !== 'RESOLVED');
+    if (!open.length) return (a) => a.sceneKey;
+    const dogIds = [...new Set(open.map((a) => a.dogId!))];
+    const storedKeys = [...new Set(open.map((a) => a.sceneKey).filter((k): k is string => !!k))];
+    const [current, boxes] = await Promise.all([
+      this.prisma.dogLocation.findMany({
+        where: { dogId: { in: dogIds }, validTo: null },
+        select: { dogId: true, location: { select: { sceneKey: true } } },
+      }),
+      storedKeys.length
+        ? this.prisma.location.findMany({
+            where: {
+              centerId: { in: [...new Set(open.map((a) => a.centerId))] },
+              sceneKey: { in: storedKeys },
+              type: 'BOX',
+            },
+            select: { sceneKey: true },
+          })
+        : [],
+    ]);
+    const boxOfDog = new Map(current.map((r) => [r.dogId, r.location.sceneKey]));
+    const boxKeys = new Set(boxes.map((b) => b.sceneKey));
+    return (a) => {
+      if (!a.dogId || a.state === 'RESOLVED') return a.sceneKey;
+      if (a.sceneKey && !boxKeys.has(a.sceneKey)) return a.sceneKey;
+      // Sin ubicación actual (baja, traslado) ya no se marca el box antiguo.
+      return boxOfDog.get(a.dogId) ?? null;
+    };
   }
 }
